@@ -1,0 +1,181 @@
+
+{% extends "base.html" %}
+
+{% block title %}آگهی‌های محلی | بازار محلی{% endblock %}
+{% block meta_description %}آگهی‌های منتشرشده بازار محلی را مرور کنید و دسته‌بندی موردنظرتان را انتخاب کنید.{% endblock %}
+
+{% block content %}
+
+<section class="search-panel">
+    <form method="get" action="{% url 'listings:list' %}"
+          class="search-form">
+
+        <div class="search-field">
+            <label for="search-q">عبارت جست‌وجو</label>
+            <input
+                id="search-q"
+                type="search"
+                name="q"
+                value="{{ query }}"
+                placeholder="مثلاً آپارتمان، لپ‌تاپ..."
+            >
+        </div>
+
+        <div class="search-field">
+            <label for="search-city">شهر</label>
+            <input
+                id="search-city"
+                type="text"
+                name="city"
+                value="{{ city }}"
+                placeholder="نام شهر"
+            >
+        </div>
+
+        <div class="search-field">
+            <label for="search-category">دسته‌بندی</label>
+            <select id="search-category" name="category">
+                <option value="">همه دسته‌بندی‌ها</option>
+                {% for category in categories %}
+                    <option
+                        value="{{ category.slug }}"
+                        {% if category_slug == category.slug %}
+                            selected
+                        {% endif %}
+                    >
+                        {{ category.name }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="search-field">
+            <label for="search-min">حداقل قیمت (تومان)</label>
+            <input
+                id="search-min"
+                type="number"
+                name="min_price"
+                min="0"
+                value="{{ min_price }}"
+                placeholder="بدون محدودیت"
+            >
+        </div>
+
+        <div class="search-field">
+            <label for="search-max">حداکثر قیمت (تومان)</label>
+            <input
+                id="search-max"
+                type="number"
+                name="max_price"
+                min="0"
+                value="{{ max_price }}"
+                placeholder="بدون محدودیت"
+            >
+        </div>
+
+        <div class="search-field">
+            <label for="search-sort">مرتب‌سازی</label>
+            <select id="search-sort" name="sort">
+                <option value="newest"
+                    {% if sort == "newest" %}selected{% endif %}>
+                    جدیدترین
+                </option>
+                <option value="price_asc"
+                    {% if sort == "price_asc" %}selected{% endif %}>
+                    ارزان‌ترین
+                </option>
+                <option value="price_desc"
+                    {% if sort == "price_desc" %}selected{% endif %}>
+                    گران‌ترین
+                </option>
+            </select>
+        </div>
+
+        <div class="search-actions">
+            <button type="submit" class="btn btn-primary">
+                جست‌وجو و فیلتر
+            </button>
+
+            <a href="{% url 'listings:list' %}" class="btn btn-secondary">
+                پاک کردن فیلترها
+            </a>
+        </div>
+    </form>
+</section>
+
+<section class="container page-section">
+  <div class="page-heading page-heading-row">
+    <div>
+      <span class="eyebrow">فرصت‌های تازه</span>
+      <h1>آگهی‌های محلی</h1>
+      <p>آگهی‌های تأییدشده را در دسته‌بندی‌های مختلف ببین.</p>
+    </div>
+    {% if user.is_authenticated %}
+      <a class="button button-primary" href="{% url 'listings:create' %}">＋ ثبت آگهی</a>
+    {% else %}
+      <a class="button button-primary" href="{% url 'accounts:login' %}?next=/listings/create/">＋ ثبت آگهی</a>
+    {% endif %}
+  </div>
+
+  <nav class="category-pills" aria-label="فیلتر دسته‌بندی">
+    <a class="category-pill {% if not selected_category %}active{% endif %}" href="{% url 'listings:list' %}">همه آگهی‌ها</a>
+    {% for category in categories %}
+      <a
+        class="category-pill {% if selected_category == category.slug %}active{% endif %}"
+        href="{% url 'listings:list' %}?category={{ category.slug|urlencode }}"
+      >
+        {{ category.name }}
+      </a>
+    {% endfor %}
+  </nav>
+
+  {% if page_obj.object_list %}
+    <div class="listing-grid">
+      {% for listing in page_obj %}
+        <article class="listing-card">
+          <a class="listing-image" href="{% url 'listings:detail' listing.pk listing.slug %}">
+            {% with cover=listing.images.all|first %}
+              {% if cover %}
+                <img src="{{ cover.image.url }}" alt="{{ cover.alt_text|default:listing.title }}" loading="lazy">
+              {% else %}
+                <span class="image-placeholder">ب</span>
+              {% endif %}
+            {% endwith %}
+          </a>
+
+          <div class="listing-card-body">
+            <span class="listing-category">{{ listing.category.name }}</span>
+            <h2>
+              <a href="{% url 'listings:detail' listing.pk listing.slug %}">{{ listing.title }}</a>
+            </h2>
+            <p class="listing-location">{{ listing.location_label }}</p>
+            <strong class="listing-price">{{ listing.display_price }}</strong>
+            <small class="listing-date">{{ listing.created_at|date:"Y/m/d" }}</small>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+
+    {% if page_obj.has_other_pages %}
+      <nav class="pagination" aria-label="صفحه‌بندی">
+        {% if page_obj.has_previous %}
+          <a href="?{% if selected_category %}category={{ selected_category|urlencode }}&{% endif %}page={{ page_obj.previous_page_number }}">قبلی</a>
+        {% endif %}
+        <span>صفحه {{ page_obj.number }} از {{ page_obj.paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+          <a href="?{% if selected_category %}category={{ selected_category|urlencode }}&{% endif %}page={{ page_obj.next_page_number }}">بعدی</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-symbol">⌕</div>
+      <h2>هنوز آگهی‌ای وجود ندارد</h2>
+      <p>برای این دسته‌بندی هنوز آگهی منتشرشده‌ای ثبت نشده است.</p>
+      {% if user.is_authenticated %}
+        <a class="button button-primary" href="{% url 'listings:create' %}">اولین آگهی را ثبت کن</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

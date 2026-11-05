@@ -1,0 +1,72 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-section">
+    <div class="page-heading">
+        <h1>آگهی‌های موردعلاقه من</h1>
+        <p>آگهی‌هایی که برای دسترسی سریع‌تر ذخیره کرده‌ای.</p>
+    </div>
+
+    <div class="listing-grid">
+        {% for favorite in favorites %}
+            {% with listing=favorite.listing %}
+                <article class="listing-card">
+                    <a href="{% url 'listings:detail' listing.pk listing.slug %}">
+                        {% with image=listing.images.all|first %}
+                            {% if image %}
+                                <img
+                                    class="listing-image"
+                                    src="{{ image.image.url }}"
+                                    alt="{{ image.alt_text|default:listing.title }}"
+                                    loading="lazy"
+                                >
+                            {% endif %}
+                        {% endwith %}
+
+                        <div class="listing-card-content">
+                            <h2>{{ listing.title }}</h2>
+                            <p>{{ listing.location_label }}</p>
+                            <p>{{ listing.display_price }}</p>
+                        </div>
+                    </a>
+
+                    <form
+                        method="post"
+                        action="{% url 'listings:toggle_favorite' listing.pk %}"
+                    >
+                        {% csrf_token %}
+                        <input
+                            type="hidden"
+                            name="next"
+                            value="{{ request.get_full_path }}"
+                        >
+                        <button type="submit" class="btn btn-secondary">
+                            حذف از علاقه‌مندی‌ها
+                        </button>
+                    </form>
+                </article>
+            {% endwith %}
+        {% empty %}
+            <p>هنوز آگهی‌ای به علاقه‌مندی‌ها اضافه نکرده‌ای.</p>
+            <a href="{% url 'listings:list' %}" class="btn btn-primary">
+                مشاهده آگهی‌ها
+            </a>
+        {% endfor %}
+    </div>
+
+    {% if page_obj.has_other_pages %}
+        <nav class="pagination" aria-label="صفحه‌بندی">
+            {% if page_obj.has_previous %}
+                <a href="?page={{ page_obj.previous_page_number }}">قبلی</a>
+            {% endif %}
+
+            <span>صفحه {{ page_obj.number }} از {{ page_obj.paginator.num_pages }}</span>
+
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}">بعدی</a>
+            {% endif %}
+        </nav>
+    {% endif %}
+</section>
+{% endblock %}

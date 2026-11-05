@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}گزارش تخلف آگهی | محلیار{% endblock %}
+
+{% block content %}
+<div class="container report-page" dir="rtl">
+    <div class="report-card">
+        <div class="report-header">
+            <span class="report-icon" aria-hidden="true">⚑</span>
+            <h1>گزارش تخلف آگهی</h1>
+            <p>اگر این آگهی مشکل دارد، از طریق فرم زیر به ما اطلاع بده.</p>
+        </div>
+
+        <div class="report-listing">
+            <span class="report-listing-label">آگهی مورد گزارش</span>
+            <strong>{{ listing.title }}</strong>
+            <span class="report-listing-location">
+                {{ listing.location_label }}
+            </span>
+        </div>
+
+        <form method="post" class="report-form">
+            {% csrf_token %}
+
+            {% if form.non_field_errors %}
+                <div class="report-errors">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <div class="form-field">
+                <label for="{{ form.reason.id_for_label }}">
+                    دلیل گزارش <span aria-hidden="true">*</span>
+                </label>
+                {{ form.reason }}
+
+                {% for error in form.reason.errors %}
+                    <p class="field-error">{{ error }}</p>
+                {% endfor %}
+            </div>
+
+            <div class="form-field">
+                <label for="{{ form.description.id_for_label }}">
+                    توضیحات تکمیلی
+                </label>
+                {{ form.description }}
+
+                {% for error in form.description.errors %}
+                    <p class="field-error">{{ error }}</p>
+                {% endfor %}
+
+                <small>اطلاعات دقیق‌تر به بررسی بهتر گزارش کمک می‌کند.</small>
+            </div>
+
+            <div class="report-actions">
+                <button type="submit" class="report-submit">
+                    ثبت گزارش
+                </button>
+
+                <a
+                    href="{% url 'listings:detail' listing.pk listing.slug %}"
+                    class="report-cancel"
+                >
+                    انصراف
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,134 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ listing.title }} | بازار محلی{% endblock %}
+{% block meta_description %}{{ listing.description|truncatechars:155 }}{% endblock %}
+
+{% block content %}
+<section class="container page-section">
+  <nav class="breadcrumbs" aria-label="مسیر صفحه">
+    <a href="{% url 'core:home' %}">خانه</a>
+    <span>›</span>
+    <a href="{% url 'listings:list' %}">آگهی‌ها</a>
+    <span>›</span>
+    <span>{{ listing.category.name }}</span>
+  </nav>
+
+  {% if listing.status != "published" %}
+    <div class="form-note">
+      این آگهی هنوز عمومی نشده است. وضعیت:
+      <strong>{{ listing.get_status_display }}</strong>
+    </div>
+  {% endif %}
+
+  <div class="detail-layout">
+    <article class="detail-main">
+      <div class="detail-gallery">
+        {% for image in listing.images.all %}
+          <img
+            src="{{ image.image.url }}"
+            alt="{{ image.alt_text|default:listing.title }}"
+            loading="{% if forloop.first %}eager{% else %}lazy{% endif %}"
+          >
+        {% empty %}
+          <div class="detail-placeholder">تصویری برای این آگهی ثبت نشده است.</div>
+        {% endfor %}
+      </div>
+
+      <div class="detail-content">
+        <span class="listing-category">{{ listing.category.name }}</span>
+        <h1>{{ listing.title }}</h1>
+        <p class="listing-location">{{ listing.location_label }}</p>
+        <p class="detail-date">تاریخ ثبت: {{ listing.created_at|date:"Y/m/d" }}</p>
+
+        <div class="detail-price">{{ listing.display_price }}</div>
+
+        <div class="detail-description">
+          <h2>توضیحات آگهی</h2>
+          <p>{{ listing.description|linebreaksbr }}</p>
+        </div>
+
+        
+        {% if user.is_authenticated %}
+            <form method="post"
+                  action="{% url 'listings:toggle_favorite' listing.pk %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" class="btn btn-secondary">
+                    افزودن / حذف از علاقه‌مندی‌ها
+                </button>
+            </form>
+        {% else %}
+            <a href="{% url 'accounts:login' %}" class="btn btn-secondary">
+                برای ذخیره آگهی وارد شوید
+            </a>
+        {% endif %}
+        
+        {% if user.is_authenticated and user.pk != listing.owner_id %}
+          {% if listing.status == "published" %}
+            <div class="report-action">
+              <a
+                href="{% url 'listings:report' listing.pk %}"
+                class="btn btn-secondary"
+              >
+                ⚑ گزارش تخلف آگهی
+              </a>
+            </div>
+          {% endif %}
+        {% endif %}
+
+        {% if user.is_authenticated and user.pk == listing.owner_id %}
+          <div class="form-actions">
+            <a class="button button-primary" href="{% url 'listings:edit' listing.pk %}">ویرایش آگهی</a>
+            <form method="post" action="{% url 'listings:delete' listing.pk %}" onsubmit="return confirm('از حذف این آگهی مطمئن هستی؟');">
+              {% csrf_token %}
+              <button class="button button-danger" type="submit">حذف آگهی</button>
+            </form>
+          </div>
+        {% endif %}
+      </div>
+    </article>
+
+    <aside class="seller-card">
+      <span class="eyebrow">اطلاعات آگهی‌دهنده</span>
+      <h2>{{ listing.owner.display_name|default:"کاربر بازار محلی" }}</h2>
+      <p>عضو بازار محلی</p>
+      <div class="seller-divider"></div>
+      <span class="muted">موقعیت</span>
+      <strong>{{ listing.location_label }}</strong>
+      <p class="seller-note">برای اطلاعات بیشتر درباره این آگهی، قابلیت‌های ارتباط با آگهی‌دهنده در مرحله بعد اضافه می‌شود.</p>
+    </aside>
+  </div>
+
+  {% if similar_listings %}
+    <section class="section related-section">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">شاید بپسندی</span>
+          <h2>آگهی‌های مشابه</h2>
+        </div>
+      </div>
+      <div class="listing-grid">
+        {% for item in similar_listings %}
+          <article class="listing-card">
+            <a class="listing-image" href="{% url 'listings:detail' item.pk item.slug %}">
+              {% with cover=item.images.all|first %}
+                {% if cover %}
+                  <img src="{{ cover.image.url }}" alt="{{ cover.alt_text|default:item.title }}" loading="lazy">
+                {% else %}
+                  <span class="image-placeholder">ب</span>
+                {% endif %}
+              {% endwith %}
+            </a>
+            <div class="listing-card-body">
+              <h2><a href="{% url 'listings:detail' item.pk item.slug %}">{{ item.title }}</a></h2>
+              <p class="listing-location">{{ item.location_label }}</p>
+              <strong class="listing-price">{{ item.display_price }}</strong>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+  {% endif %}
+</section>
+{% endblock %}

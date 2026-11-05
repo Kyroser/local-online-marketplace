@@ -1,0 +1,46 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-section">
+    <div class="page-heading">
+        <h1>پروفایل من</h1>
+        <p>اطلاعات حساب کاربری خود را مشاهده و نام نمایشی را ویرایش کن.</p>
+    </div>
+
+    <div class="search-panel">
+        <p>
+            <strong>شناسه ورود:</strong>
+            {{ request.user.login_id }}
+        </p>
+
+        <p>
+            <strong>ایمیل:</strong>
+            {{ request.user.email|default:"ثبت نشده" }}
+        </p>
+
+        <p>
+            <strong>شماره تماس:</strong>
+            {{ request.user.phone|default:"ثبت نشده" }}
+        </p>
+
+        <form method="post">
+            {% csrf_token %}
+
+            {% for field in form %}
+                <div class="search-field">
+                    {{ field.label_tag }}
+                    {{ field }}
+                    {% for error in field.errors %}
+                        <p class="field-error">{{ error }}</p>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+
+            <button type="submit" class="btn btn-primary">
+                ذخیره تغییرات
+            </button>
+        </form>
+    </div>
+</section>
+{% endblock %}

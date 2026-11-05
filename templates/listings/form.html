@@ -1,0 +1,71 @@
+
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }} | بازار محلی{% endblock %}
+{% block meta_description %}ثبت یا ویرایش آگهی در بازار محلی.{% endblock %}
+
+{% block content %}
+<section class="container page-section">
+  <div class="page-heading">
+    <span class="eyebrow">پنل آگهی‌دهنده</span>
+    <h1>{{ page_title }}</h1>
+    <p>اطلاعات دقیق کمک می‌کند آگهی تو بهتر دیده شود.</p>
+  </div>
+
+  <div class="listing-form-card">
+    <form method="post" enctype="multipart/form-data" class="form-stack">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+        <div class="form-error">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      {% for field in form %}
+        <div class="form-field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+
+          {% if field.name == "images" %}
+            <small class="field-help">
+              حداکثر ۸ تصویر، هر تصویر تا ۵ مگابایت؛ فرمت‌های JPG، PNG و WebP.
+              تصاویر قبلی با افزودن تصویر جدید حذف نمی‌شوند.
+            </small>
+          {% endif %}
+
+          {% if field.name == "is_negotiable" %}
+            <small class="field-help">در صورت انتخاب، قیمت عددی نمایش داده نمی‌شود.</small>
+          {% endif %}
+
+          {% for error in field.errors %}
+            <small class="field-error">{{ error }}</small>
+          {% endfor %}
+        </div>
+      {% endfor %}
+
+      {% if listing and listing.images.exists %}
+        <div class="existing-images">
+          <h2>تصاویر فعلی</h2>
+          <div class="image-grid">
+            {% for image in listing.images.all %}
+              <div class="existing-image">
+                <img src="{{ image.image.url }}" alt="{{ image.alt_text }}" loading="lazy">
+                <span>تصویر {{ forloop.counter }}</span>
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      <div class="form-note">
+        <strong>توجه:</strong>
+        پس از ثبت یا ویرایش، آگهی برای تأیید مدیر ارسال می‌شود.
+      </div>
+
+      <div class="form-actions">
+        <button class="button button-primary" type="submit">ذخیره آگهی</button>
+        <a class="button button-outline" href="{% url 'listings:my_listings' %}">انصراف</a>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

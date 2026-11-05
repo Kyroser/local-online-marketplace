@@ -1,0 +1,46 @@
+
+{% extends "base.html" %}
+
+{% block title %}ثبت‌نام | بازار محلی{% endblock %}
+{% block meta_description %}ساخت حساب کاربری در بازار محلی برای استفاده از امکانات سایت.{% endblock %}
+
+{% block content %}
+<section class="auth-section container">
+  <div class="auth-card">
+    <a class="brand auth-brand" href="{% url 'core:home' %}">
+      <span class="brand-mark">ب</span>
+      <span>بازار<span class="brand-accent">محلی</span></span>
+    </a>
+
+    <h1>به بازار محلی خوش آمدی</h1>
+    <p class="auth-description">حساب خودت را بساز و برای شروع آماده شو.</p>
+
+    <form method="post" class="form-stack">
+      {% csrf_token %}
+      {% if form.non_field_errors %}
+        <div class="form-error">{{ form.non_field_errors }}</div>
+      {% endif %}
+
+      {% for field in form %}
+        <div class="form-field">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}
+            <small class="field-help">{{ field.help_text }}</small>
+          {% endif %}
+          {% for error in field.errors %}
+            <small class="field-error">{{ error }}</small>
+          {% endfor %}
+        </div>
+      {% endfor %}
+
+      <button class="button button-primary button-full" type="submit">ساخت حساب کاربری</button>
+    </form>
+
+    <p class="auth-switch">
+      قبلاً ثبت‌نام کرده‌ای؟
+      <a href="{% url 'accounts:login' %}">وارد شو</a>
+    </p>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,113 @@
+
+{% extends "base.html" %}
+
+{% block title %}بازار محلی | آگهی‌های شهر شما{% endblock %}
+{% block meta_description %}آگهی‌های محلی را پیدا کنید و برای خرید، فروش یا ارائه خدمات آگهی ثبت کنید.{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="container hero-inner">
+    <div class="hero-copy">
+      <span class="eyebrow">بازار شما، نزدیک‌تر از همیشه</span>
+      <h1>چیزهایی که می‌خواهی،<br><span>همین نزدیکی‌اند.</span></h1>
+      <p>خرید، فروش و پیدا کردن خدمات در محله خودت؛ ساده، سریع و راحت.</p>
+
+      <form class="search-box" action="{% url 'listings:list' %}" method="get">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+
+        <input
+          type="search"
+          name="q"
+          placeholder="مثلاً آیفون، آپارتمان یا خدمات..."
+          aria-label="جستجوی آگهی">
+
+          <button class="button button-primary" type="submit">
+            جستجو
+          </button>
+      </form>
+    </div>
+
+    <div class="hero-art" aria-hidden="true">
+      <div class="art-circle"></div>
+      <div class="art-card art-card-main">
+        <span class="art-icon">⌂</span>
+        <span>محله تو</span>
+        <strong>فرصت‌های تازه</strong>
+        <small>نزدیک و در دسترس</small>
+      </div>
+      <div class="art-card art-card-small">
+        <span class="online-dot"></span>
+        <span>شروع یک معامله خوب</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section container" id="categories">
+  <div class="section-heading">
+    <div>
+      <span class="eyebrow">از کجا شروع کنیم؟</span>
+      <h2>دنبال چه چیزی هستی؟</h2>
+    </div>
+    <a class="muted" href="{% url 'listings:list' %}">همه آگهی‌ها ←</a>
+  </div>
+
+  <div class="category-grid">
+    {% for category in categories %}
+      <a class="category-card" href="{% url 'listings:list' %}?category={{ category.slug|urlencode }}">
+        <span class="category-icon icon-home">{{ category.icon|default:"◇" }}</span>
+        <h3>{{ category.name }}</h3>
+        <p>{{ category.description|default:"مشاهده آگهی‌ها" }}</p>
+      </a>
+    {% empty %}
+      <p>دسته‌بندی‌ها به‌زودی اضافه می‌شوند.</p>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section container">
+  <div class="section-heading">
+    <div>
+      <span class="eyebrow">تازه‌های بازار</span>
+      <h2>جدیدترین آگهی‌ها</h2>
+    </div>
+    <a class="muted" href="{% url 'listings:list' %}">مشاهده همه ←</a>
+  </div>
+
+  {% if latest_listings %}
+    <div class="listing-grid">
+      {% for listing in latest_listings %}
+        <article class="listing-card">
+          <a class="listing-image" href="{% url 'listings:detail' listing.pk listing.slug %}">
+            {% with cover=listing.images.all|first %}
+              {% if cover %}
+                <img src="{{ cover.image.url }}" alt="{{ cover.alt_text|default:listing.title }}" loading="lazy">
+              {% else %}
+                <span class="image-placeholder">ب</span>
+              {% endif %}
+            {% endwith %}
+          </a>
+          <div class="listing-card-body">
+            <span class="listing-category">{{ listing.category.name }}</span>
+            <h2><a href="{% url 'listings:detail' listing.pk listing.slug %}">{{ listing.title }}</a></h2>
+            <p class="listing-location">{{ listing.location_label }}</p>
+            <strong class="listing-price">{{ listing.display_price }}</strong>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <div class="empty-symbol">＋</div>
+      <h2>اولین آگهی‌ها در راه‌اند</h2>
+      <p>پس از ثبت و تأیید آگهی، این قسمت به‌صورت خودکار به‌روزرسانی می‌شود.</p>
+      {% if user.is_authenticated %}
+        <a class="button button-primary" href="{% url 'listings:create' %}">ثبت آگهی</a>
+      {% else %}
+        <a class="button button-primary" href="{% url 'accounts:register' %}">ساخت حساب کاربری</a>
+      {% endif %}
+    </div>
+  {% endif %}
+</section>
+
+{% endblock %}
