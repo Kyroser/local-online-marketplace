@@ -61,6 +61,23 @@ class Listing(models.Model):
     city = models.CharField("شهر", max_length=80)
     neighborhood = models.CharField("محله", max_length=100, blank=True)
 
+    latitude = models.DecimalField(
+        "عرض جغرافیایی",
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(-90), MaxValueValidator(90)],
+    )
+    longitude = models.DecimalField(
+        "طول جغرافیایی",
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(-180), MaxValueValidator(180)],
+    )
+
     status = models.CharField(
         "وضعیت",
         max_length=12,
@@ -99,6 +116,27 @@ class Listing(models.Model):
                 ),
                 name="listing_price_nonnegative",
             ),
+            models.CheckConstraint(
+                condition=(
+                    Q(latitude__isnull=True, longitude__isnull=True)
+                    | Q(latitude__isnull=False, longitude__isnull=False)
+                ),
+                name="listing_location_complete",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(latitude__isnull=True)
+                    | Q(latitude__gte=-90, latitude__lte=90)
+                ),
+                name="listing_latitude_range",
+            ),
+            models.CheckConstraint(
+                condition=(
+                    Q(longitude__isnull=True)
+                    | Q(longitude__gte=-180, longitude__lte=180)
+                ),
+                name="listing_longitude_range",
+            ),
         ]
 
     def save(self, *args, **kwargs):
@@ -118,10 +156,16 @@ class Listing(models.Model):
         return self.city
 
     @property
+    def has_location(self):
+        return self.latitude is not None and self.longitude is not None
+
+    @property
     def display_price(self):
         if self.is_negotiable:
             return "توافقی"
-        if self.price is None or self.price == 0:
+        if self.price is None:
+            return "قیمت نامشخص"
+        if self.price == 0:
             return "رایگان"
         return f"{self.price:,} تومان"
 

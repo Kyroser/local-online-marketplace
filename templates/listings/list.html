@@ -1,8 +1,18 @@
 
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}آگهی‌های محلی | بازار محلی{% endblock %}
 {% block meta_description %}آگهی‌های منتشرشده بازار محلی را مرور کنید و دسته‌بندی موردنظرتان را انتخاب کنید.{% endblock %}
+
+{% block extra_head %}
+  {% if map_listings %}
+    <link
+      rel="stylesheet"
+      href="{% static 'vendor/leaflet/leaflet.css' %}"
+    >
+  {% endif %}
+{% endblock %}
 
 {% block content %}
 
@@ -92,11 +102,11 @@
         </div>
 
         <div class="search-actions">
-            <button type="submit" class="btn btn-primary">
+            <button type="submit" class="button button-primary">
                 جست‌وجو و فیلتر
             </button>
 
-            <a href="{% url 'listings:list' %}" class="btn btn-secondary">
+            <a href="{% url 'listings:list' %}" class="button button-outline">
                 پاک کردن فیلترها
             </a>
         </div>
@@ -118,16 +128,34 @@
   </div>
 
   <nav class="category-pills" aria-label="فیلتر دسته‌بندی">
-    <a class="category-pill {% if not selected_category %}active{% endif %}" href="{% url 'listings:list' %}">همه آگهی‌ها</a>
+    <a class="category-pill {% if not category_slug %}active{% endif %}" href="{% querystring category=None page=None %}">همه آگهی‌ها</a>
     {% for category in categories %}
       <a
-        class="category-pill {% if selected_category == category.slug %}active{% endif %}"
-        href="{% url 'listings:list' %}?category={{ category.slug|urlencode }}"
+        class="category-pill {% if category_slug == category.slug %}active{% endif %}"
+        href="{% querystring category=category.slug page=None %}"
       >
         {{ category.name }}
       </a>
     {% endfor %}
   </nav>
+
+  {% if map_listings %}
+    <section class="map-section">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">نگاه از بالا</span>
+          <h2>آگهی‌ها روی نقشه</h2>
+        </div>
+      </div>
+      <div
+        id="listings-map"
+        class="map-canvas"
+        role="region"
+        aria-label="نقشه آگهی‌های محلی"
+      ></div>
+    </section>
+    {{ map_listings|json_script:"listings-map-data" }}
+  {% endif %}
 
   {% if page_obj.object_list %}
     <div class="listing-grid">
@@ -159,11 +187,11 @@
     {% if page_obj.has_other_pages %}
       <nav class="pagination" aria-label="صفحه‌بندی">
         {% if page_obj.has_previous %}
-          <a href="?{% if selected_category %}category={{ selected_category|urlencode }}&{% endif %}page={{ page_obj.previous_page_number }}">قبلی</a>
+          <a href="{% querystring page=page_obj.previous_page_number %}">قبلی</a>
         {% endif %}
         <span>صفحه {{ page_obj.number }} از {{ page_obj.paginator.num_pages }}</span>
         {% if page_obj.has_next %}
-          <a href="?{% if selected_category %}category={{ selected_category|urlencode }}&{% endif %}page={{ page_obj.next_page_number }}">بعدی</a>
+          <a href="{% querystring page=page_obj.next_page_number %}">بعدی</a>
         {% endif %}
       </nav>
     {% endif %}
@@ -178,4 +206,47 @@
     </div>
   {% endif %}
 </section>
+{% endblock %}
+
+{% block extra_scripts %}
+  {% if map_listings %}
+    <script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
+    <script src="{% static 'js/listing-map.js' %}?v=2"></script>
+    <script>
+      (function () {
+        var el = document.getElementById("listings-map");
+        var dataEl = document.getElementById("listings-map-data");
+        if (!el || !dataEl) return;
+        if (!window.L || !window.MahaleYarMap) return;
+
+        var listings = [];
+        try {
+          listings = JSON.parse(dataEl.textContent) || [];
+        } catch (error) {
+          return;
+        }
+
+        if (!listings.length) return;
+
+        var map = MahaleYarMap.create(el, [35.6892, 51.389], 11);
+        var bounds = L.latLngBounds();
+
+        listings.forEach(function (item) {
+          var lat = parseFloat(item.lat);
+          var lng = parseFloat(item.lng);
+          if (!isFinite(lat) || !isFinite(lng)) return;
+
+          var marker = L.marker([lat, lng]).addTo(map);
+          marker.bindPopup(
+            MahaleYarMap.popup(item.title, item.price, item.url)
+          );
+          bounds.extend([lat, lng]);
+        });
+
+        if (bounds.isValid()) {
+          map.fitBounds(bounds, { padding: [30, 30], maxZoom: 14 });
+        }
+      })();
+    </script>
+  {% endif %}
 {% endblock %}

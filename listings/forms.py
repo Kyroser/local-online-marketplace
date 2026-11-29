@@ -45,10 +45,14 @@ class ListingForm(forms.ModelForm):
             "is_negotiable",
             "city",
             "neighborhood",
+            "latitude",
+            "longitude",
         )
         widgets = {
             "description": forms.Textarea(attrs={"rows": 6}),
             "price": forms.NumberInput(attrs={"min": 0}),
+            "latitude": forms.HiddenInput(),
+            "longitude": forms.HiddenInput(),
         }
 
     def __init__(self, *args, **kwargs):
@@ -93,6 +97,25 @@ class ListingForm(forms.ModelForm):
         if cleaned.get("is_negotiable"):
             cleaned["price"] = None
 
+        # اگر کلیدهای مختصات اصلاً ارسال نشده باشند (مثلاً کلاینت ناقص)،
+        # مقدار قبلی آگهی حفظ می‌شود. ارسال مقدار خالی عمداً پاک‌کردن است.
+        if (
+            self.instance.pk
+            and "latitude" not in self.data
+            and "longitude" not in self.data
+        ):
+            cleaned["latitude"] = self.instance.latitude
+            cleaned["longitude"] = self.instance.longitude
+
+        latitude = cleaned.get("latitude")
+        longitude = cleaned.get("longitude")
+
+        if (latitude is None) != (longitude is None):
+            self.add_error(
+                "latitude",
+                "برای ثبت موقعیت، عرض و طول جغرافیایی هر دو الزامی است.",
+            )
+
         uploads = cleaned.get("images", [])
         existing_count = (
             self.instance.images.count()
@@ -124,11 +147,16 @@ class ListingForm(forms.ModelForm):
         return listing
 
     def save_images(self, listing):
-        for uploaded_file in self.cleaned_data.get("images", []):
+        existing_count = listing.images.count()
+
+        for index, uploaded_file in enumerate(
+            self.cleaned_data.get("images", [])
+        ):
             ListingImage.objects.create(
                 listing=listing,
                 image=uploaded_file,
                 alt_text=listing.title[:150],
+                order=existing_count + index,
             )
 
 class ListingReportForm(forms.ModelForm):

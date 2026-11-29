@@ -12,24 +12,30 @@
         {% for favorite in favorites %}
             {% with listing=favorite.listing %}
                 <article class="listing-card">
-                    <a href="{% url 'listings:detail' listing.pk listing.slug %}">
-                        {% with image=listing.images.all|first %}
-                            {% if image %}
+                    <a class="listing-image" href="{% url 'listings:detail' listing.pk listing.slug %}">
+                        {% with cover=listing.images.all|first %}
+                            {% if cover %}
                                 <img
-                                    class="listing-image"
-                                    src="{{ image.image.url }}"
-                                    alt="{{ image.alt_text|default:listing.title }}"
+                                    src="{{ cover.image.url }}"
+                                    alt="{{ cover.alt_text|default:listing.title }}"
                                     loading="lazy"
                                 >
+                            {% else %}
+                                <span class="image-placeholder">ب</span>
                             {% endif %}
                         {% endwith %}
-
-                        <div class="listing-card-content">
-                            <h2>{{ listing.title }}</h2>
-                            <p>{{ listing.location_label }}</p>
-                            <p>{{ listing.display_price }}</p>
-                        </div>
                     </a>
+
+                    <div class="listing-card-body">
+                        <span class="listing-category">{{ listing.category.name }}</span>
+                        <h2>
+                            <a href="{% url 'listings:detail' listing.pk listing.slug %}">
+                                {{ listing.title }}
+                            </a>
+                        </h2>
+                        <p class="listing-location">{{ listing.location_label }}</p>
+                        <strong class="listing-price">{{ listing.display_price }}</strong>
+                    </div>
 
                     <form
                         method="post"
@@ -41,7 +47,7 @@
                             name="next"
                             value="{{ request.get_full_path }}"
                         >
-                        <button type="submit" class="btn btn-secondary">
+                        <button type="submit" class="button button-outline">
                             حذف از علاقه‌مندی‌ها
                         </button>
                     </form>
@@ -49,7 +55,7 @@
             {% endwith %}
         {% empty %}
             <p>هنوز آگهی‌ای به علاقه‌مندی‌ها اضافه نکرده‌ای.</p>
-            <a href="{% url 'listings:list' %}" class="btn btn-primary">
+            <a href="{% url 'listings:list' %}" class="button button-primary">
                 مشاهده آگهی‌ها
             </a>
         {% endfor %}

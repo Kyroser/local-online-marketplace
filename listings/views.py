@@ -3,9 +3,10 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from django.db.models import Prefetch
+from django.db.models import F, Prefetch, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from .forms import ListingForm, ListingReportForm
@@ -14,10 +15,6 @@ from .models import Category, Listing, ListingImage, Favorite, ListingReport
 
 
 def listing_list(request):
-    from django.core.paginator import Paginator
-    from django.db.models import Prefetch, Q
-    from listings.models import Category, Listing, ListingImage
-
     listings = (
         Listing.objects
         .filter(status=Listing.Status.PUBLISHED)
@@ -74,9 +71,15 @@ def listing_list(request):
     sort = request.GET.get("sort", "newest")
 
     if sort == "price_asc":
-        listings = listings.order_by("price", "-created_at")
+        listings = listings.order_by(
+            F("price").asc(nulls_last=True),
+            "-created_at",
+        )
     elif sort == "price_desc":
-        listings = listings.order_by("-price", "-created_at")
+        listings = listings.order_by(
+            F("price").desc(nulls_last=True),
+            "-created_at",
+        )
     else:
         sort = "newest"
         listings = listings.order_by("-created_at")
@@ -85,6 +88,22 @@ def listing_list(request):
 
     paginator = Paginator(listings, 12)
     page_obj = paginator.get_page(request.GET.get("page"))
+
+    map_listings = [
+        {
+            "id": listing.pk,
+            "title": listing.title,
+            "url": reverse(
+                "listings:detail",
+                args=[listing.pk, listing.slug],
+            ),
+            "lat": float(listing.latitude),
+            "lng": float(listing.longitude),
+            "price": listing.display_price,
+        }
+        for listing in page_obj.object_list
+        if listing.latitude is not None and listing.longitude is not None
+    ]
 
     return render(
         request,
@@ -99,6 +118,7 @@ def listing_list(request):
             "min_price": min_price,
             "max_price": max_price,
             "sort": sort,
+            "map_listings": map_listings,
         },
     )
 
@@ -133,12 +153,20 @@ def listing_detail(request, pk, slug):
         .prefetch_related("images")[:4]
     )
 
+    is_favorited = False
+    if request.user.is_authenticated:
+        is_favorited = Favorite.objects.filter(
+            user=request.user,
+            listing=listing,
+        ).exists()
+
     return render(
         request,
         "listings/detail.html",
         {
             "listing": listing,
             "similar_listings": similar_listings,
+            "is_favorited": is_favorited,
         },
     )
 
@@ -149,6 +177,14 @@ def listing_report(request, pk):
         pk=pk,
         status=Listing.Status.PUBLISHED,
     )
+
+    if listing.owner_id == request.user.pk:
+        messages.info(request, "امکان گزارش آگهی خودتان وجود ندارد.")
+        return redirect(
+            "listings:detail",
+            pk=listing.pk,
+            slug=listing.slug,
+        )
 
     # جلوگیری از گزارش مجدد توسط همان کاربر
     already_reported = ListingReport.objects.filter(
@@ -216,11 +252,7 @@ def listing_create(request):
         with transaction.atomic():
             listing = form.save(commit=False)
             listing.owner = request.user
-            listing.status = Listing.Status.PENDING
-            listing.rejection_reason = ""
-            listing.published_at = None
             listing.save()
-            form.save_m2m()
             form.save_images(listing)
 
         messages.success(
@@ -254,11 +286,7 @@ def listing_edit(request, pk):
         with transaction.atomic():
             updated_listing = form.save(commit=False)
             updated_listing.owner = request.user
-            updated_listing.status = Listing.Status.PENDING
-            updated_listing.rejection_reason = ""
-            updated_listing.published_at = None
             updated_listing.save()
-            form.save_m2m()
             form.save_images(updated_listing)
 
         messages.success(

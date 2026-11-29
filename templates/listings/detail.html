@@ -1,8 +1,18 @@
 
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}{{ listing.title }} | بازار محلی{% endblock %}
 {% block meta_description %}{{ listing.description|truncatechars:155 }}{% endblock %}
+
+{% block extra_head %}
+  {% if listing.has_location %}
+    <link
+      rel="stylesheet"
+      href="{% static 'vendor/leaflet/leaflet.css' %}"
+    >
+  {% endif %}
+{% endblock %}
 
 {% block content %}
 <section class="container page-section">
@@ -48,18 +58,36 @@
           <p>{{ listing.description|linebreaksbr }}</p>
         </div>
 
+        {% if listing.has_location %}
+          <div class="map-section">
+            <h2>موقعیت آگهی روی نقشه</h2>
+            <div
+              id="listing-detail-map"
+              class="map-canvas"
+              data-lat="{{ listing.latitude }}"
+              data-lng="{{ listing.longitude }}"
+              data-title="{{ listing.title }}"
+              data-location="{{ listing.location_label }}"
+            ></div>
+          </div>
+        {% endif %}
+
         
         {% if user.is_authenticated %}
             <form method="post"
                   action="{% url 'listings:toggle_favorite' listing.pk %}">
                 {% csrf_token %}
                 <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                <button type="submit" class="btn btn-secondary">
-                    افزودن / حذف از علاقه‌مندی‌ها
+                <button type="submit" class="button button-outline">
+                    {% if is_favorited %}
+                        حذف از علاقه‌مندی‌ها
+                    {% else %}
+                        افزودن به علاقه‌مندی‌ها
+                    {% endif %}
                 </button>
             </form>
         {% else %}
-            <a href="{% url 'accounts:login' %}" class="btn btn-secondary">
+            <a href="{% url 'accounts:login' %}" class="button button-outline">
                 برای ذخیره آگهی وارد شوید
             </a>
         {% endif %}
@@ -69,7 +97,7 @@
             <div class="report-action">
               <a
                 href="{% url 'listings:report' listing.pk %}"
-                class="btn btn-secondary"
+                class="button button-outline"
               >
                 ⚑ گزارش تخلف آگهی
               </a>
@@ -131,4 +159,32 @@
     </section>
   {% endif %}
 </section>
+{% endblock %}
+
+{% block extra_scripts %}
+  {% if listing.has_location %}
+    <script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
+    <script src="{% static 'js/listing-map.js' %}?v=2"></script>
+    <script>
+      (function () {
+        var el = document.getElementById("listing-detail-map");
+        if (!el) return;
+        if (!window.L || !window.MahaleYarMap) return;
+
+        var lat = parseFloat(el.dataset.lat);
+        var lng = parseFloat(el.dataset.lng);
+        if (!isFinite(lat) || !isFinite(lng)) return;
+
+        var map = MahaleYarMap.create(el, [lat, lng], 15);
+        var marker = L.marker([lat, lng]).addTo(map);
+
+        marker.bindPopup(
+          MahaleYarMap.popup(
+            el.dataset.title,
+            el.dataset.location
+          )
+        );
+      })();
+    </script>
+  {% endif %}
 {% endblock %}

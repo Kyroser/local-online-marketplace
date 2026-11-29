@@ -1,8 +1,16 @@
 
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}{{ page_title }} | بازار محلی{% endblock %}
 {% block meta_description %}ثبت یا ویرایش آگهی در بازار محلی.{% endblock %}
+
+{% block extra_head %}
+  <link
+    rel="stylesheet"
+    href="{% static 'vendor/leaflet/leaflet.css' %}"
+  >
+{% endblock %}
 
 {% block content %}
 <section class="container page-section">
@@ -21,26 +29,60 @@
       {% endif %}
 
       {% for field in form %}
-        <div class="form-field">
-          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {% if field.is_hidden %}
           {{ field }}
+        {% else %}
+          <div class="form-field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
 
-          {% if field.name == "images" %}
-            <small class="field-help">
-              حداکثر ۸ تصویر، هر تصویر تا ۵ مگابایت؛ فرمت‌های JPG، PNG و WebP.
-              تصاویر قبلی با افزودن تصویر جدید حذف نمی‌شوند.
-            </small>
-          {% endif %}
+            {% if field.name == "images" %}
+              <small class="field-help">
+                حداکثر ۸ تصویر، هر تصویر تا ۵ مگابایت؛ فرمت‌های JPG، PNG و WebP.
+                تصاویر قبلی با افزودن تصویر جدید حذف نمی‌شوند.
+              </small>
+            {% endif %}
 
-          {% if field.name == "is_negotiable" %}
-            <small class="field-help">در صورت انتخاب، قیمت عددی نمایش داده نمی‌شود.</small>
-          {% endif %}
+            {% if field.name == "is_negotiable" %}
+              <small class="field-help">در صورت انتخاب، قیمت عددی نمایش داده نمی‌شود.</small>
+            {% endif %}
 
-          {% for error in field.errors %}
-            <small class="field-error">{{ error }}</small>
-          {% endfor %}
-        </div>
+            {% for error in field.errors %}
+              <small class="field-error">{{ error }}</small>
+            {% endfor %}
+          </div>
+        {% endif %}
       {% endfor %}
+
+      <div class="form-field">
+        <label for="listing-location-map">موقعیت روی نقشه</label>
+        <small class="field-help">
+          برای ثبت مختصات، روی نقشه کلیک کنید یا نشانگر را جابه‌جا کنید.
+          این بخش اختیاری است.
+        </small>
+        <div
+          id="listing-location-map"
+          class="map-canvas map-picker"
+          role="region"
+          aria-label="انتخاب موقعیت آگهی روی نقشه"
+        ></div>
+        <div class="map-picker-actions">
+          <span id="location-status" class="muted">موقعیتی انتخاب نشده است.</span>
+          <button
+            type="button"
+            id="clear-location"
+            class="button button-outline"
+          >
+            پاک کردن موقعیت
+          </button>
+        </div>
+        {% for error in form.latitude.errors %}
+          <small class="field-error">{{ error }}</small>
+        {% endfor %}
+        {% for error in form.longitude.errors %}
+          <small class="field-error">{{ error }}</small>
+        {% endfor %}
+      </div>
 
       {% if listing and listing.images.exists %}
         <div class="existing-images">
@@ -68,4 +110,84 @@
     </form>
   </div>
 </section>
+{% endblock %}
+
+{% block extra_scripts %}
+  <script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
+  <script src="{% static 'js/listing-map.js' %}?v=2"></script>
+  <script>
+    (function () {
+      var mapEl = document.getElementById("listing-location-map");
+      var latInput = document.getElementById("id_latitude");
+      var lngInput = document.getElementById("id_longitude");
+      var statusEl = document.getElementById("location-status");
+      var clearButton = document.getElementById("clear-location");
+
+      if (!mapEl || !latInput || !lngInput) return;
+      if (!window.L || !window.MahaleYarMap) {
+        if (statusEl) {
+          statusEl.textContent = "کتابخانه نقشه بارگذاری نشد.";
+        }
+        return;
+      }
+
+      var defaultCenter = [35.6892, 51.389];
+      var lat = parseFloat(latInput.value);
+      var lng = parseFloat(lngInput.value);
+      var hasInitial = isFinite(lat) && isFinite(lng);
+
+      var map = MahaleYarMap.create(
+        mapEl,
+        hasInitial ? [lat, lng] : defaultCenter,
+        hasInitial ? 15 : 11
+      );
+
+      var marker = null;
+
+      function setStatus(text) {
+        if (statusEl) statusEl.textContent = text;
+      }
+
+      function updateInputs(position) {
+        latInput.value = position.lat.toFixed(6);
+        lngInput.value = position.lng.toFixed(6);
+      }
+
+      function placeMarker(position) {
+        if (marker) {
+          marker.setLatLng(position);
+        } else {
+          marker = L.marker(position, { draggable: true }).addTo(map);
+          marker.on("dragend", function () {
+            var current = marker.getLatLng();
+            updateInputs(current);
+            setStatus("موقعیت انتخاب شد.");
+          });
+        }
+      }
+
+      if (hasInitial) {
+        placeMarker([lat, lng]);
+        setStatus("موقعیت فعلی آگهی روی نقشه نمایش داده شده است.");
+      }
+
+      map.on("click", function (event) {
+        placeMarker(event.latlng);
+        updateInputs(event.latlng);
+        setStatus("موقعیت انتخاب شد.");
+      });
+
+      if (clearButton) {
+        clearButton.addEventListener("click", function () {
+          if (marker) {
+            map.removeLayer(marker);
+            marker = null;
+          }
+          latInput.value = "";
+          lngInput.value = "";
+          setStatus("موقعیتی انتخاب نشده است.");
+        });
+      }
+    })();
+  </script>
 {% endblock %}

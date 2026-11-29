@@ -102,7 +102,10 @@ class ListingReportAdmin(admin.ModelAdmin):
 
     search_fields = (
         "listing__title",
-        "user__username",
+        "user__login_id",
+        "user__email",
+        "user__phone",
+        "user__display_name",
         "description",
     )
 
