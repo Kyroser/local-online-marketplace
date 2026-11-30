@@ -1,4 +1,6 @@
-# بازار محلی (LocalBazaar)
+# محله‌یار (MahaleYar / LocalBazaar)
+
+بازار محله، نزدیک و قابل‌اعتماد.
 
 A Django marketplace for neighborhood listings: register, post ads with photos and map coordinates, favorite listings, and report inappropriate content.
 
@@ -42,6 +44,14 @@ Loaded from `.env` in the project root (existing environment variables take prec
 
 `.env`, `db.sqlite3`, `media/`, and `.venv/` are git-ignored.
 
+## Design system
+
+- `static/css/tokens.css` defines the brand palette, semantic colors, spacing, type scale, radii, shadows, motion, and layout tokens.
+- `static/css/app.css` contains shared layout and components: header, navigation, footer, buttons, forms, messages, badges, pagination, and empty states.
+- `static/css/pages.css` contains page-level composition while pages are migrated to the shared components.
+- Vazirmatn is self-hosted from `static/fonts/vazirmatn/` under the SIL Open Font License; no external font request is made.
+- Interface icons come from `static/icons/sprite.svg`; branding uses the local SVG mark and favicon.
+
 ## Tests
 
 ```bash
@@ -63,6 +73,6 @@ accounts/    Custom user model, auth, profile
 listings/    Listings, photos, favorites, reports
 core/        Home page
 templates/   Shared and app templates
-static/      CSS, JS, vendored Leaflet
+static/      Design system CSS, fonts, SVG icons, JS, vendored Leaflet
 media/       User uploads (not tracked)
 ```

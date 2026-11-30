@@ -2,7 +2,7 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}{{ listing.title }} | بازار محلی{% endblock %}
+{% block title %}{{ listing.title }} | محله‌یار{% endblock %}
 {% block meta_description %}{{ listing.description|truncatechars:155 }}{% endblock %}
 
 {% block extra_head %}
@@ -119,8 +119,8 @@
 
     <aside class="seller-card">
       <span class="eyebrow">اطلاعات آگهی‌دهنده</span>
-      <h2>{{ listing.owner.display_name|default:"کاربر بازار محلی" }}</h2>
-      <p>عضو بازار محلی</p>
+      <h2>{{ listing.owner.display_name|default:"کاربر محله‌یار" }}</h2>
+      <p>عضو محله‌یار</p>
       <div class="seller-divider"></div>
       <span class="muted">موقعیت</span>
       <strong>{{ listing.location_label }}</strong>

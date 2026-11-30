@@ -1,54 +1,210 @@
-
-{% load static %}
+{% load static ui %}
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f8fc">
-  <meta name="description" content="{% block meta_description %}بازار محلی؛ بستری برای پیدا کردن و ثبت آگهی‌های محلی.{% endblock %}">
-  <title>{% block title %}بازار محلی | خرید و فروش آسان{% endblock %}</title>
-  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  <meta name="theme-color" content="#f5f7fb">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="{% block meta_description %}محله‌یار؛ بازار محله، نزدیک و قابل‌اعتماد.{% endblock %}">
+  <title>{% block title %}محله‌یار | بازار محله، نزدیک و قابل‌اعتماد{% endblock %}</title>
+
+  <link rel="icon" href="{% static 'icons/favicon.svg' %}" type="image/svg+xml">
+  <link
+    rel="preload"
+    href="{% static 'fonts/vazirmatn/Vazirmatn-Variable.woff2' %}"
+    as="font"
+    type="font/woff2"
+    crossorigin
+  >
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages.css' %}">
   {% block extra_head %}{% endblock %}
 </head>
-<body>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip-link" href="#main-content">رفتن به محتوای اصلی</a>
+
   <header class="site-header">
-    <div class="container nav">
-      <a class="brand" href="{% url 'core:home' %}">
-        <span class="brand-mark">ب</span>
-        <span>بازار<span class="brand-accent">محلی</span></span>
+    <div class="container header-inner">
+      <a class="brand" href="{% url 'core:home' %}" aria-label="محله‌یار، صفحه اصلی">
+        {% include "partials/logo_mark.html" %}
+        <span class="brand-copy">
+          <span class="brand-name">محله<span class="brand-accent">‌یار</span></span>
+          <span class="brand-tagline">بازار محله، نزدیک و قابل‌اعتماد</span>
+        </span>
       </a>
 
-      <nav class="nav-links" aria-label="منوی اصلی">
-        <a href="{% url 'core:home' %}">صفحه اصلی</a>
+      <nav class="primary-nav" aria-label="منوی اصلی">
+        <a
+          href="{% url 'core:home' %}"
+          class="{% if request.resolver_match.url_name == 'home' %}is-active{% endif %}"
+          {% if request.resolver_match.url_name == 'home' %}aria-current="page"{% endif %}
+        >صفحه اصلی</a>
+        <a
+          href="{% url 'listings:list' %}"
+          class="{% if request.resolver_match.url_name == 'list' %}is-active{% endif %}"
+          {% if request.resolver_match.url_name == 'list' %}aria-current="page"{% endif %}
+        >آگهی‌ها</a>
         <a href="{% url 'core:home' %}#categories">دسته‌بندی‌ها</a>
+        {% if not user.is_authenticated %}
+          <a href="{% url 'listings:create' %}">ثبت آگهی</a>
+        {% endif %}
       </nav>
 
-      <div class="nav-actions">
+      <form class="header-search" action="{% url 'listings:list' %}" method="get" role="search">
+        {% ui_icon "search" "icon icon-sm" %}
+        <input
+          type="search"
+          name="q"
+          value="{{ request.GET.q|default:'' }}"
+          placeholder="جست‌وجو در آگهی‌ها..."
+          aria-label="جست‌وجو در آگهی‌ها"
+        >
+        <button class="sr-only" type="submit">جست‌وجو</button>
+      </form>
+
+      <div class="header-actions">
         {% if user.is_authenticated %}
-          <div class="user-greeting">
-            <span>سلام، {{ user.display_name|default:user.login_id }}</span>
-            <a href="{% url 'accounts:profile' %}">پروفایل من</a>
-            <a href="{% url 'listings:my_listings' %}">آگهی‌های من</a>
-            <a href="{% url 'listings:my_favorites' %}">علاقه‌مندی‌ها</a>
-          </div>
-          <form method="post" action="{% url 'accounts:logout' %}">
-            {% csrf_token %}
-            <button class="button button-outline" type="submit">خروج</button>
-          </form>
+          <a class="button button-primary button-sm header-cta" href="{% url 'listings:create' %}">
+            {% ui_icon "plus" "icon icon-sm" %}
+            ثبت آگهی
+          </a>
+
+          <details class="user-menu">
+            <summary class="user-menu-trigger" aria-label="منوی حساب کاربری">
+              <span class="avatar" aria-hidden="true">{{ user.display_name|default:user.login_id|first }}</span>
+              <span class="user-menu-name">{{ user.display_name|default:user.login_id }}</span>
+              {% ui_icon "chevron-down" "icon icon-xs" %}
+            </summary>
+            <div class="user-menu-panel">
+              <div class="user-menu-header">
+                <span class="avatar avatar-lg" aria-hidden="true">{{ user.display_name|default:user.login_id|first }}</span>
+                <span>
+                  <strong>{{ user.display_name|default:user.login_id }}</strong>
+                  <small>{{ user.login_id }}</small>
+                </span>
+              </div>
+              <a class="menu-link" href="{% url 'accounts:profile' %}">
+                {% ui_icon "user" "icon icon-sm" %}
+                پروفایل من
+              </a>
+              <a class="menu-link" href="{% url 'listings:my_listings' %}">
+                {% ui_icon "store" "icon icon-sm" %}
+                آگهی‌های من
+              </a>
+              <a class="menu-link" href="{% url 'listings:my_favorites' %}">
+                {% ui_icon "heart" "icon icon-sm" %}
+                علاقه‌مندی‌ها
+              </a>
+              <form method="post" action="{% url 'accounts:logout' %}">
+                {% csrf_token %}
+                <button class="menu-link menu-link-danger" type="submit">
+                  {% ui_icon "logout" "icon icon-sm" %}
+                  خروج از حساب
+                </button>
+              </form>
+            </div>
+          </details>
         {% else %}
-          <a class="button button-outline" href="{% url 'accounts:login' %}">ورود</a>
-          <a class="button button-primary" href="{% url 'accounts:register' %}">ثبت‌نام</a>
+          <a class="button button-ghost button-sm header-login" href="{% url 'accounts:login' %}">ورود</a>
+          <a class="button button-primary button-sm header-register" href="{% url 'accounts:register' %}">ثبت‌نام</a>
         {% endif %}
+
+        <details class="mobile-menu">
+          <summary class="icon-button mobile-menu-toggle" aria-label="منوی اصلی">
+            {% ui_icon "menu" "icon icon-lg" %}
+          </summary>
+          <div class="mobile-menu-panel">
+            <form class="header-search" action="{% url 'listings:list' %}" method="get" role="search">
+              {% ui_icon "search" "icon icon-sm" %}
+              <input
+                type="search"
+                name="q"
+                value="{{ request.GET.q|default:'' }}"
+                placeholder="جست‌وجو در آگهی‌ها..."
+                aria-label="جست‌وجو در آگهی‌ها"
+              >
+              <button class="sr-only" type="submit">جست‌وجو</button>
+            </form>
+
+            <nav class="mobile-menu-nav" aria-label="منوی موبایل">
+              <a class="mobile-menu-link" href="{% url 'core:home' %}">
+                {% ui_icon "home" "icon icon-sm" %}
+                صفحه اصلی
+              </a>
+              <a class="mobile-menu-link" href="{% url 'listings:list' %}">
+                {% ui_icon "grid" "icon icon-sm" %}
+                همه آگهی‌ها
+              </a>
+              <a class="mobile-menu-link" href="{% url 'core:home' %}#categories">
+                {% ui_icon "tag" "icon icon-sm" %}
+                دسته‌بندی‌ها
+              </a>
+            </nav>
+
+            <div class="mobile-menu-section">
+              {% if user.is_authenticated %}
+                <a class="mobile-menu-link" href="{% url 'accounts:profile' %}">
+                  {% ui_icon "user" "icon icon-sm" %}
+                  پروفایل من
+                </a>
+                <a class="mobile-menu-link" href="{% url 'listings:my_listings' %}">
+                  {% ui_icon "store" "icon icon-sm" %}
+                  آگهی‌های من
+                </a>
+                <a class="mobile-menu-link" href="{% url 'listings:my_favorites' %}">
+                  {% ui_icon "heart" "icon icon-sm" %}
+                  علاقه‌مندی‌ها
+                </a>
+                <a class="button button-primary" href="{% url 'listings:create' %}">
+                  {% ui_icon "plus" "icon icon-sm" %}
+                  ثبت آگهی جدید
+                </a>
+                <form method="post" action="{% url 'accounts:logout' %}">
+                  {% csrf_token %}
+                  <button class="menu-link menu-link-danger" type="submit">
+                    {% ui_icon "logout" "icon icon-sm" %}
+                    خروج از حساب
+                  </button>
+                </form>
+              {% else %}
+                <a class="mobile-menu-link" href="{% url 'listings:create' %}">
+                  {% ui_icon "plus" "icon icon-sm" %}
+                  ثبت آگهی
+                </a>
+                <a class="button button-outline" href="{% url 'accounts:login' %}">ورود به حساب</a>
+                <a class="button button-primary" href="{% url 'accounts:register' %}">ساخت حساب کاربری</a>
+              {% endif %}
+            </div>
+          </div>
+        </details>
       </div>
     </div>
   </header>
 
-  <main>
+  <main id="main-content">
     {% if messages %}
-      <div class="container messages" aria-live="polite">
+      <div class="container messages">
         {% for message in messages %}
-          <div class="message message-{{ message.tags }}">{{ message }}</div>
+          <div
+            class="message message-{{ message.tags }}"
+            role="{% if message.tags == 'error' %}alert{% else %}status{% endif %}"
+          >
+            {% if message.tags == "success" %}
+              {% ui_icon "check-circle" "icon icon-sm message-icon" %}
+            {% elif message.tags == "error" %}
+              {% ui_icon "alert-circle" "icon icon-sm message-icon" %}
+            {% elif message.tags == "warning" %}
+              {% ui_icon "info" "icon icon-sm message-icon" %}
+            {% else %}
+              {% ui_icon "info" "icon icon-sm message-icon" %}
+            {% endif %}
+            <span>{{ message }}</span>
+            <button class="message-close" type="button" aria-label="بستن پیام" data-dismiss-message hidden>
+              {% ui_icon "close" "icon icon-sm" %}
+            </button>
+          </div>
         {% endfor %}
       </div>
     {% endif %}
@@ -57,15 +213,53 @@
   </main>
 
   <footer class="site-footer">
-    <div class="container footer-inner">
-      <a class="brand footer-brand" href="{% url 'core:home' %}">
-        <span class="brand-mark">ب</span>
-        <span>بازار<span class="brand-accent">محلی</span></span>
-      </a>
-      <p>یک راه ساده برای پیدا کردن فرصت‌های نزدیک شما.</p>
-      <small>© {% now "Y" %} بازار محلی</small>
+    <div class="container footer-grid">
+      <div>
+        <a class="brand footer-brand" href="{% url 'core:home' %}" aria-label="محله‌یار، صفحه اصلی">
+          {% include "partials/logo_mark.html" %}
+          <span class="brand-copy">
+            <span class="brand-name">محله<span class="brand-accent">‌یار</span></span>
+            <span class="brand-tagline">بازار محله، نزدیک و قابل‌اعتماد</span>
+          </span>
+        </a>
+        <p class="footer-about">
+          محله‌یار یک بازار محلی برای پیدا کردن آگهی‌های نزدیک شماست؛ ساده، شفاف و قابل‌اعتماد.
+        </p>
+      </div>
+
+      <nav aria-label="دسترسی سریع">
+        <h2 class="footer-heading">دسترسی سریع</h2>
+        <div class="footer-links">
+          <a href="{% url 'core:home' %}">صفحه اصلی</a>
+          <a href="{% url 'listings:list' %}">همه آگهی‌ها</a>
+          <a href="{% url 'core:home' %}#categories">دسته‌بندی‌ها</a>
+          <a href="{% url 'listings:create' %}">ثبت آگهی</a>
+        </div>
+      </nav>
+
+      <nav aria-label="حساب کاربری">
+        <h2 class="footer-heading">حساب کاربری</h2>
+        <div class="footer-links">
+          {% if user.is_authenticated %}
+            <a href="{% url 'accounts:profile' %}">پروفایل من</a>
+            <a href="{% url 'listings:my_listings' %}">آگهی‌های من</a>
+            <a href="{% url 'listings:my_favorites' %}">علاقه‌مندی‌ها</a>
+          {% else %}
+            <a href="{% url 'accounts:login' %}">ورود</a>
+            <a href="{% url 'accounts:register' %}">ثبت‌نام</a>
+            <a href="{% url 'listings:create' %}">ثبت آگهی</a>
+          {% endif %}
+        </div>
+      </nav>
+    </div>
+
+    <div class="container footer-bottom">
+      <small>© {% now "Y" %} محله‌یار</small>
+      <small>بازار محله، نزدیک و قابل‌اعتماد</small>
     </div>
   </footer>
+
+  <script src="{% static 'js/app.js' %}" defer></script>
   {% block extra_scripts %}{% endblock %}
 </body>
 </html>

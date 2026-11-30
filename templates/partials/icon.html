@@ -1,0 +1,10 @@
+{% load static %}
+{% if label %}
+  <svg class="{{ css_class|default:'icon' }}" viewBox="0 0 24 24" role="img" aria-label="{{ label }}" focusable="false">
+    <use href="{{ sprite_url }}#icon-{{ name }}"></use>
+  </svg>
+{% else %}
+  <svg class="{{ css_class|default:'icon' }}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <use href="{{ sprite_url }}#icon-{{ name }}"></use>
+  </svg>
+{% endif %}
