@@ -1,0 +1,127 @@
+{% load ui %}
+<article class="listing-card listing-card--{{ variant|default:'default' }}{% if extra_class %} {{ extra_class }}{% endif %}"{% if reveal %} data-reveal{% endif %}>
+  <div class="listing-card-media">
+    <a
+      class="listing-card-media-link"
+      href="{% url 'listings:detail' listing.pk listing.slug %}"
+      aria-label="مشاهده آگهی {{ listing.title }}"
+    >
+      {% with cover=listing.images.all|first %}
+        {% if cover %}
+          <img
+            src="{{ cover.image.url }}"
+            alt="{{ cover.alt_text|default:listing.title }}"
+            width="640"
+            height="480"
+            loading="{{ image_loading|default:'lazy' }}"
+            decoding="async"
+          >
+        {% else %}
+          <span class="image-placeholder" aria-hidden="true">
+            {% ui_icon "image" "icon icon-lg" %}
+          </span>
+        {% endif %}
+      {% endwith %}
+    </a>
+
+    <div class="listing-card-badges">
+      {% if listing.status == "published" and listing|is_new_listing %}
+        <span class="badge badge-new">
+          {% ui_icon "sparkles" "icon icon-xs" %}
+          تازه
+        </span>
+      {% endif %}
+    </div>
+
+    {% if user.is_authenticated %}
+      <form
+        class="favorite-form"
+        method="post"
+        action="{% url 'listings:toggle_favorite' listing.pk %}"
+      >
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button
+          class="favorite-button{% if favorited or listing.is_favorited %} is-active{% endif %}"
+          type="submit"
+          aria-pressed="{% if favorited or listing.is_favorited %}true{% else %}false{% endif %}"
+          aria-label="{% if favorited or listing.is_favorited %}حذف {{ listing.title }} از علاقه‌مندی‌ها{% else %}افزودن {{ listing.title }} به علاقه‌مندی‌ها{% endif %}"
+          title="{% if favorited or listing.is_favorited %}حذف از علاقه‌مندی‌ها{% else %}افزودن به علاقه‌مندی‌ها{% endif %}"
+        >
+          {% if favorited or listing.is_favorited %}
+            {% ui_icon "heart-filled" "icon" %}
+          {% else %}
+            {% ui_icon "heart" "icon" %}
+          {% endif %}
+        </button>
+      </form>
+    {% else %}
+      <a
+        class="favorite-button favorite-button--login"
+        href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}"
+        aria-label="برای ذخیره آگهی وارد شوید"
+        title="برای ذخیره آگهی وارد شوید"
+      >
+        {% ui_icon "heart" "icon" %}
+      </a>
+    {% endif %}
+  </div>
+
+  <div class="listing-card-body">
+    <div class="listing-card-meta">
+      <a
+        class="listing-category"
+        href="{% url 'listings:list' %}?category={{ listing.category.slug|urlencode }}"
+      >{{ listing.category.name }}</a>
+
+      {% if variant != "compact" %}
+        <span class="listing-card-date">
+          {% ui_icon "clock" "icon icon-xs" %}
+          {{ listing.published_at|default:listing.created_at|relative_time }}
+        </span>
+      {% endif %}
+
+      {% if show_status %}
+        <span class="badge status-{{ listing.status }}">
+          {{ listing.get_status_display }}
+        </span>
+      {% endif %}
+    </div>
+
+    <h3 class="listing-card-title">
+      <a href="{% url 'listings:detail' listing.pk listing.slug %}">
+        {{ listing.title }}
+      </a>
+    </h3>
+
+    <p class="listing-card-location">
+      {% ui_icon "map-pin" "icon icon-xs" %}
+      {{ listing.location_label }}
+    </p>
+
+    {% if show_actions and listing.rejection_reason %}
+      <p class="listing-rejection">دلیل رد: {{ listing.rejection_reason }}</p>
+    {% endif %}
+
+    <div class="listing-card-footer">
+      <strong class="listing-price">{{ listing.display_price|fa_price }}</strong>
+
+      {% if show_actions %}
+        <div class="listing-card-actions">
+          <a
+            class="button button-outline button-sm"
+            href="{% url 'listings:edit' listing.pk %}"
+          >ویرایش</a>
+          <form
+            method="post"
+            action="{% url 'listings:delete' listing.pk %}"
+            onsubmit="return confirm('از حذف این آگهی مطمئن هستی؟');"
+          >
+            {% csrf_token %}
+            <button class="button button-danger button-sm" type="submit">حذف</button>
+          </form>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</article>

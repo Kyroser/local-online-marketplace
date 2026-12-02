@@ -1,5 +1,6 @@
 
 {% extends "base.html" %}
+{% load ui %}
 
 {% block title %}آگهی‌های من | محله‌یار{% endblock %}
 
@@ -11,37 +12,13 @@
       <h1>آگهی‌های من</h1>
       <p>وضعیت آگهی‌هایت را بررسی و آن‌ها را مدیریت کن.</p>
     </div>
-    <a class="button button-primary" href="{% url 'listings:create' %}">＋ ثبت آگهی جدید</a>
+    <a class="button button-primary" href="{% url 'listings:create' %}">{% ui_icon "plus" "icon icon-sm" %}ثبت آگهی جدید</a>
   </div>
 
   {% if page_obj.object_list %}
     <div class="my-listings">
       {% for listing in page_obj %}
-        <article class="my-listing-row">
-          <div class="my-listing-info">
-            <span class="status status-{{ listing.status }}">{{ listing.get_status_display }}</span>
-            <h2>
-              {% if listing.status == "published" or listing.status == "pending" or listing.status == "rejected" %}
-                <a href="{% url 'listings:detail' listing.pk listing.slug %}">{{ listing.title }}</a>
-              {% else %}
-                {{ listing.title }}
-              {% endif %}
-            </h2>
-            <p>{{ listing.category.name }} · {{ listing.location_label }}</p>
-            <strong>{{ listing.display_price }}</strong>
-            {% if listing.rejection_reason %}
-              <p class="field-error">دلیل رد: {{ listing.rejection_reason }}</p>
-            {% endif %}
-          </div>
-
-          <div class="my-listing-actions">
-            <a class="button button-outline" href="{% url 'listings:edit' listing.pk %}">ویرایش</a>
-            <form method="post" action="{% url 'listings:delete' listing.pk %}" onsubmit="return confirm('از حذف این آگهی مطمئن هستی؟');">
-              {% csrf_token %}
-              <button class="button button-danger" type="submit">حذف</button>
-            </form>
-          </div>
-        </article>
+        {% include "partials/listing_card.html" with listing=listing variant="dashboard" show_status=True show_actions=True %}
       {% endfor %}
     </div>
 
@@ -58,7 +35,9 @@
     {% endif %}
   {% else %}
     <div class="empty-state">
-      <div class="empty-symbol">＋</div>
+      <div class="empty-symbol">
+        {% ui_icon "store" "icon" %}
+      </div>
       <h2>هنوز آگهی‌ای ثبت نکرده‌ای</h2>
       <p>اولین آگهی‌ات را ثبت کن؛ پس از تأیید مدیر در سایت نمایش داده می‌شود.</p>
       <a class="button button-primary" href="{% url 'listings:create' %}">ثبت اولین آگهی</a>

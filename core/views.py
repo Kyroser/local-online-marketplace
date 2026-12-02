@@ -1,18 +1,12 @@
-
 from django.shortcuts import render
 
-from listings.models import Category, Listing
+from listings.selectors import active_categories, latest_published_listings
 
 
 def home(request):
-    categories = Category.objects.filter(is_active=True)
-
-    latest_listings = (
-        Listing.objects
-        .filter(status=Listing.Status.PUBLISHED)
-        .select_related("category")
-        .prefetch_related("images")[:8]
-    )
+    categories = active_categories()
+    latest_listings = latest_published_listings(user=request.user)
+    hero_listings = latest_listings[:2]
 
     return render(
         request,
@@ -20,5 +14,6 @@ def home(request):
         {
             "categories": categories,
             "latest_listings": latest_listings,
+            "hero_listings": hero_listings,
         },
     )

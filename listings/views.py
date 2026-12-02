@@ -3,28 +3,22 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from django.db.models import F, Prefetch, Q
+from django.db.models import F, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
 from .forms import ListingForm, ListingReportForm
-from .models import Category, Listing, ListingImage, Favorite, ListingReport
+from .models import Category, Listing, Favorite, ListingReport
+from .selectors import published_listings, with_favorite_state
 
 
 
 def listing_list(request):
-    listings = (
-        Listing.objects
-        .filter(status=Listing.Status.PUBLISHED)
-        .select_related("category", "owner")
-        .prefetch_related(
-            Prefetch(
-                "images",
-                queryset=ListingImage.objects.order_by("order", "id")
-            )
-        )
+    listings = with_favorite_state(
+        published_listings(),
+        request.user,
     )
 
     # جست‌وجوی عنوان، توضیحات و محل آگهی
@@ -142,16 +136,15 @@ def listing_detail(request, pk, slug):
         ):
             raise Http404("آگهی پیدا نشد.")
 
-    similar_listings = (
-        Listing.objects.filter(
-            status=Listing.Status.PUBLISHED,
+    similar_listings = with_favorite_state(
+        published_listings()
+        .filter(
             category=listing.category,
             city=listing.city,
         )
-        .exclude(pk=listing.pk)
-        .select_related("category")
-        .prefetch_related("images")[:4]
-    )
+        .exclude(pk=listing.pk),
+        request.user,
+    ).order_by("-created_at")[:4]
 
     is_favorited = False
     if request.user.is_authenticated:
@@ -322,11 +315,12 @@ def listing_delete(request, pk):
 
 @login_required
 def my_listings(request):
-    listings = (
+    listings = with_favorite_state(
         Listing.objects
         .filter(owner=request.user)
         .select_related("category")
-        .prefetch_related("images")
+        .prefetch_related("images"),
+        request.user,
     )
 
     paginator = Paginator(listings, 12)

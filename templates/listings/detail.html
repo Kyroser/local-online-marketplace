@@ -1,6 +1,6 @@
 
 {% extends "base.html" %}
-{% load static %}
+{% load static ui %}
 
 {% block title %}{{ listing.title }} | محله‌یار{% endblock %}
 {% block meta_description %}{{ listing.description|truncatechars:155 }}{% endblock %}
@@ -99,7 +99,8 @@
                 href="{% url 'listings:report' listing.pk %}"
                 class="button button-outline"
               >
-                ⚑ گزارش تخلف آگهی
+                {% ui_icon "flag" "icon icon-sm" %}
+                گزارش تخلف آگهی
               </a>
             </div>
           {% endif %}
@@ -138,22 +139,7 @@
       </div>
       <div class="listing-grid">
         {% for item in similar_listings %}
-          <article class="listing-card">
-            <a class="listing-image" href="{% url 'listings:detail' item.pk item.slug %}">
-              {% with cover=item.images.all|first %}
-                {% if cover %}
-                  <img src="{{ cover.image.url }}" alt="{{ cover.alt_text|default:item.title }}" loading="lazy">
-                {% else %}
-                  <span class="image-placeholder">ب</span>
-                {% endif %}
-              {% endwith %}
-            </a>
-            <div class="listing-card-body">
-              <h2><a href="{% url 'listings:detail' item.pk item.slug %}">{{ item.title }}</a></h2>
-              <p class="listing-location">{{ item.location_label }}</p>
-              <strong class="listing-price">{{ item.display_price }}</strong>
-            </div>
-          </article>
+          {% include "partials/listing_card.html" with listing=item %}
         {% endfor %}
       </div>
     </section>

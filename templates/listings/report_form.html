@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load ui %}
 
 {% block title %}گزارش تخلف آگهی | محله‌یار{% endblock %}
 
@@ -7,7 +7,7 @@
 <div class="container report-page" dir="rtl">
     <div class="report-card">
         <div class="report-header">
-            <span class="report-icon" aria-hidden="true">⚑</span>
+            <span class="report-icon">{% ui_icon "flag" "icon" %}</span>
             <h1>گزارش تخلف آگهی</h1>
             <p>اگر این آگهی مشکل دارد، از طریق فرم زیر به ما اطلاع بده.</p>
         </div>

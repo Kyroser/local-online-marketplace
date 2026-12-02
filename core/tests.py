@@ -1,4 +1,5 @@
 
+from datetime import timedelta
 from pathlib import Path
 
 from django.contrib.auth import get_user_model
@@ -7,7 +8,8 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from listings.models import Category, Listing
+from core.templatetags.ui import category_icon, fa_digits, fa_price, is_new_listing
+from listings.models import Category, Favorite, Listing
 
 User = get_user_model()
 
@@ -48,6 +50,73 @@ class HomeViewTests(TestCase):
         response = self.client.get(reverse("core:home"))
 
         self.assertEqual(response.status_code, 200)
+
+    def test_home_provides_hero_listings_and_category_counts(self):
+        response = self.client.get(reverse("core:home"))
+
+        self.assertEqual(len(response.context["hero_listings"]), 1)
+        category = list(response.context["categories"])[0]
+        self.assertEqual(category.published_count, 1)
+
+    def test_home_renders_shared_card_variants(self):
+        response = self.client.get(reverse("core:home"))
+
+        self.assertContains(response, "listing-card--compact")
+        self.assertContains(response, "listing-card-title")
+        self.assertContains(response, "listing-price")
+
+    def test_home_anonymous_favorite_links_to_login(self):
+        response = self.client.get(reverse("core:home"))
+
+        self.assertContains(
+            response,
+            reverse("accounts:login") + "?next=/",
+        )
+
+    def test_home_authenticated_card_uses_favorite_endpoint(self):
+        self.client.force_login(self.owner)
+
+        response = self.client.get(reverse("core:home"))
+
+        self.assertContains(
+            response,
+            reverse("listings:toggle_favorite", args=[self.published.pk]),
+        )
+        self.assertContains(response, 'aria-pressed="false"')
+        self.assertContains(response, "csrfmiddlewaretoken")
+
+    def test_home_authenticated_card_reflects_saved_favorite(self):
+        Favorite.objects.create(user=self.owner, listing=self.published)
+        self.client.force_login(self.owner)
+
+        response = self.client.get(reverse("core:home"))
+
+        self.assertContains(response, "favorite-button is-active")
+        self.assertContains(response, 'aria-pressed="true"')
+
+    def test_home_uses_featured_card_when_feed_has_four_listings(self):
+        for index in range(3):
+            Listing.objects.create(
+                owner=self.owner,
+                category=self.category,
+                title=f"آگهی تازه {index}",
+                description="توضیحات کافی برای نمایش در صفحه اصلی.",
+                price=1_000_000 + index,
+                city="تهران",
+                status=Listing.Status.PUBLISHED,
+                published_at=timezone.now(),
+            )
+
+        response = self.client.get(reverse("core:home"))
+
+        self.assertContains(response, "listing-card--featured")
+        self.assertEqual(len(response.context["latest_listings"]), 4)
+
+    def test_home_shows_new_badge_for_recent_listing(self):
+        response = self.client.get(reverse("core:home"))
+
+        self.assertContains(response, "badge-new")
+        self.assertContains(response, "تازه")
 
     def test_home_shows_only_published_listings(self):
         response = self.client.get(reverse("core:home"))
@@ -100,13 +169,12 @@ class DesignSystemAssetTests(TestCase):
 
     def test_hero_webp_is_available_and_referenced(self):
         hero_path = finders.find("images/hero-neighborhood.webp")
-        pages_css_path = finders.find("css/pages.css")
-
         self.assertIsNotNone(hero_path)
-        self.assertIn(
-            "hero-neighborhood.webp",
-            Path(pages_css_path).read_text(encoding="utf-8"),
-        )
+
+        response = self.client.get(reverse("core:home"))
+        self.assertContains(response, "images/hero-neighborhood.webp")
+        self.assertContains(response, 'rel="preload"')
+        self.assertContains(response, 'fetchpriority="high"')
 
     def test_base_uses_local_design_system_and_brand(self):
         response = self.client.get(reverse("core:home"))
@@ -155,3 +223,43 @@ class DesignSystemAssetTests(TestCase):
                 response = self.client.get(reverse(url_name))
                 self.assertContains(response, "محله‌یار")
                 self.assertNotContains(response, "بازار محلی |")
+
+
+class EmptyHomeTests(TestCase):
+    def test_home_renders_empty_states_without_data(self):
+        response = self.client.get(reverse("core:home"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "هنوز دسته‌بندی‌ای فعال نشده است")
+        self.assertContains(response, "اولین آگهی محله در راه است")
+        self.assertNotContains(response, "listing-card--compact")
+        self.assertNotContains(response, "listing-card--featured")
+
+
+class TemplateFilterTests(TestCase):
+    def test_persian_digits_and_price_format(self):
+        self.assertEqual(fa_digits("2026"), "۲۰۲۶")
+        self.assertEqual(
+            fa_price("5,000,000 تومان"),
+            "۵٬۰۰۰٬۰۰۰ تومان",
+        )
+
+    def test_category_icon_mapping(self):
+        self.assertEqual(
+            category_icon(Category(slug="real-estate")),
+            "home",
+        )
+        self.assertEqual(
+            category_icon(Category(slug="home-appliances")),
+            "sofa",
+        )
+        self.assertEqual(category_icon(Category(slug="unknown")), "tag")
+
+    def test_new_listing_filter_uses_seven_day_window(self):
+        recent = Listing(published_at=timezone.now())
+        old = Listing(
+            published_at=timezone.now() - timedelta(days=8)
+        )
+
+        self.assertTrue(is_new_listing(recent))
+        self.assertFalse(is_new_listing(old))

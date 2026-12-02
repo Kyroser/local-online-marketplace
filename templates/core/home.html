@@ -1,106 +1,218 @@
-
 {% extends "base.html" %}
+{% load static ui %}
 
 {% block title %}محله‌یار | آگهی‌های محله شما{% endblock %}
 {% block meta_description %}آگهی‌های محله خود را پیدا کنید و برای خرید، فروش یا ارائه خدمات آگهی ثبت کنید.{% endblock %}
 
+{% block extra_head %}
+  <link
+    rel="preload"
+    href="{% static 'images/hero-neighborhood.webp' %}"
+    as="image"
+    type="image/webp"
+    fetchpriority="high"
+  >
+{% endblock %}
+
 {% block content %}
-<section class="hero">
-  <div class="container hero-inner">
-    <div class="hero-copy">
-      <span class="eyebrow">بازار شما، نزدیک‌تر از همیشه</span>
-      <h1>چیزهایی که می‌خواهی،<br><span>همین نزدیکی‌اند.</span></h1>
-      <p>خرید، فروش و پیدا کردن خدمات در محله خودت؛ ساده، سریع و راحت.</p>
+<section class="home-hero">
+  <div class="container home-hero__inner">
+    <div class="home-hero__copy">
+      <span class="hero-eyebrow">
+        <span class="hero-eyebrow__dot" aria-hidden="true"></span>
+        بازار محله، نزدیک و قابل‌اعتماد
+      </span>
 
-      <form class="search-box" action="{% url 'listings:list' %}" method="get">
-        <span class="search-icon" aria-hidden="true">⌕</span>
+      <h1>چیزهای خوب،<br><span>همین نزدیکی‌اند.</span></h1>
 
-        <input
-          type="search"
-          name="q"
-          placeholder="مثلاً آیفون، آپارتمان یا خدمات..."
-          aria-label="جستجوی آگهی">
+      <p>
+        آگهی‌های محله‌ات را ببین، برای بعد ذخیره کن و اولین قدم را برای خرید،
+        فروش یا پیدا کردن یک خدمت نزدیک بردار.
+      </p>
 
-          <button class="button button-primary" type="submit">
-            جستجو
-          </button>
+      <form class="hero-search" action="{% url 'listings:list' %}" method="get" role="search">
+        <div class="hero-search__field">
+          {% ui_icon "search" "icon" %}
+          <input
+            type="search"
+            name="q"
+            value="{{ request.GET.q|default:'' }}"
+            placeholder="دنبال چه چیزی در محله‌ات می‌گردی؟"
+            aria-label="جست‌وجو در آگهی‌های محله"
+          >
+        </div>
+        <button class="button button-primary button-lg" type="submit">جست‌وجو</button>
       </form>
+
+      <div class="hero-actions">
+        <a class="button button-primary button-lg" href="{% url 'listings:create' %}">
+          {% ui_icon "plus" "icon icon-sm" %}
+          ثبت آگهی
+        </a>
+        <a class="button button-ghost button-lg" href="{% url 'listings:list' %}">
+          مرور آگهی‌ها
+          {% ui_icon "arrow-left" "icon icon-sm" %}
+        </a>
+      </div>
+
+      <ul class="hero-trust" aria-label="ویژگی‌های محله‌یار">
+        <li>
+          {% ui_icon "shield-check" "icon icon-sm" %}
+          آگهی‌های بررسی‌شده
+        </li>
+        <li>
+          {% ui_icon "map-pin" "icon icon-sm" %}
+          جست‌وجوی محلی
+        </li>
+        <li>
+          {% ui_icon "heart" "icon icon-sm" %}
+          ذخیره علاقه‌مندی‌ها
+        </li>
+      </ul>
     </div>
 
-    <div class="hero-art" aria-hidden="true">
-      <div class="art-circle"></div>
-      <div class="art-card art-card-main">
-        <span class="art-icon">⌂</span>
-        <span>محله تو</span>
-        <strong>فرصت‌های تازه</strong>
-        <small>نزدیک و در دسترس</small>
+    <div class="home-hero__visual">
+      <svg class="hero-route" viewBox="0 0 420 520" fill="none" aria-hidden="true">
+        <path
+          d="M28 468c62-72 16-150 104-188 58-25 106-20 138-86 21-43 55-70 118-92"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-dasharray="2 10"
+        />
+        <circle cx="28" cy="468" r="4" fill="currentColor"/>
+        <circle cx="270" cy="194" r="4" fill="currentColor"/>
+        <circle cx="388" cy="102" r="5" fill="currentColor"/>
+      </svg>
+
+      <div class="hero-photo-frame">
+        <picture>
+          <source
+            srcset="{% static 'images/hero-neighborhood.webp' %}"
+            type="image/webp"
+          >
+          <img
+            src="{% static 'images/hero-neighborhood.png' %}"
+            alt="نمایی از یک محله شهری"
+            width="805"
+            height="658"
+            loading="eager"
+            decoding="async"
+            fetchpriority="high"
+          >
+        </picture>
+        <span class="hero-photo-chip">
+          {% ui_icon "map-pin" "icon icon-sm" %}
+          همین نزدیکی
+        </span>
       </div>
-      <div class="art-card art-card-small">
-        <span class="online-dot"></span>
-        <span>شروع یک معامله خوب</span>
-      </div>
+
+      {% if hero_listings %}
+        <div class="hero-listing-stack">
+          {% for listing in hero_listings %}
+            {% include "partials/listing_card.html" with listing=listing variant="compact" extra_class="listing-card--hero" %}
+          {% endfor %}
+        </div>
+      {% endif %}
     </div>
   </div>
 </section>
 
-<section class="section container" id="categories">
-  <div class="section-heading">
+<section class="section container home-categories" id="categories">
+  <div class="section-heading" data-reveal>
     <div>
       <span class="eyebrow">از کجا شروع کنیم؟</span>
       <h2>دنبال چه چیزی هستی؟</h2>
+      <p class="section-subtitle">
+        دسته‌بندی‌ها را ببین یا همه آگهی‌های محله را یک‌جا مرور کن.
+      </p>
     </div>
-    <a class="muted" href="{% url 'listings:list' %}">همه آگهی‌ها ←</a>
+    <a class="section-link" href="{% url 'listings:list' %}">
+      همه آگهی‌ها
+      {% ui_icon "arrow-left" "icon icon-sm" %}
+    </a>
   </div>
 
-  <div class="category-grid">
-    {% for category in categories %}
-      <a class="category-card" href="{% url 'listings:list' %}?category={{ category.slug|urlencode }}">
-        <span class="category-icon icon-home">{{ category.icon|default:"◇" }}</span>
-        <h3>{{ category.name }}</h3>
-        <p>{{ category.description|default:"مشاهده آگهی‌ها" }}</p>
-      </a>
-    {% empty %}
-      <p>دسته‌بندی‌ها به‌زودی اضافه می‌شوند.</p>
-    {% endfor %}
-  </div>
-</section>
-
-<section class="section container">
-  <div class="section-heading">
-    <div>
-      <span class="eyebrow">تازه‌های بازار</span>
-      <h2>جدیدترین آگهی‌ها</h2>
-    </div>
-    <a class="muted" href="{% url 'listings:list' %}">مشاهده همه ←</a>
-  </div>
-
-  {% if latest_listings %}
-    <div class="listing-grid">
-      {% for listing in latest_listings %}
-        <article class="listing-card">
-          <a class="listing-image" href="{% url 'listings:detail' listing.pk listing.slug %}">
-            {% with cover=listing.images.all|first %}
-              {% if cover %}
-                <img src="{{ cover.image.url }}" alt="{{ cover.alt_text|default:listing.title }}" loading="lazy">
+  {% if categories %}
+    <div class="category-grid">
+      {% for category in categories %}
+        <a
+          class="category-card category-card--{{ category.slug }}"
+          href="{% url 'listings:list' %}?category={{ category.slug|urlencode }}"
+          data-reveal
+        >
+          <span class="category-icon">
+            {% ui_icon category|category_icon "icon icon-lg" %}
+          </span>
+          <div class="category-copy">
+            <h3 class="category-name">{{ category.name }}</h3>
+            <span class="category-count">
+              {% if category.published_count %}
+                {{ category.published_count|fa_digits }} آگهی
               {% else %}
-                <span class="image-placeholder">ب</span>
+                هنوز آگهی‌ای ندارد
               {% endif %}
-            {% endwith %}
-          </a>
-          <div class="listing-card-body">
-            <span class="listing-category">{{ listing.category.name }}</span>
-            <h2><a href="{% url 'listings:detail' listing.pk listing.slug %}">{{ listing.title }}</a></h2>
-            <p class="listing-location">{{ listing.location_label }}</p>
-            <strong class="listing-price">{{ listing.display_price }}</strong>
+            </span>
           </div>
-        </article>
+          <span class="category-arrow" aria-hidden="true">
+            {% ui_icon "arrow-left" "icon icon-sm" %}
+          </span>
+        </a>
       {% endfor %}
     </div>
   {% else %}
-    <div class="empty-state">
-      <div class="empty-symbol">＋</div>
-      <h2>اولین آگهی‌ها در راه‌اند</h2>
-      <p>پس از ثبت و تأیید آگهی، این قسمت به‌صورت خودکار به‌روزرسانی می‌شود.</p>
+    <div class="empty-state" data-reveal>
+      <div class="empty-symbol">
+        {% ui_icon "tag" "icon" %}
+      </div>
+      <h2>هنوز دسته‌بندی‌ای فعال نشده است</h2>
+      <p>مدیر می‌تواند دسته‌بندی‌های بازار محله را از پنل مدیریت اضافه کند.</p>
+    </div>
+  {% endif %}
+</section>
+
+<section class="section container home-latest">
+  <div class="section-heading" data-reveal>
+    <div>
+      <span class="eyebrow">تازه‌های محله</span>
+      <h2>آخرین آگهی‌ها</h2>
+      <p class="section-subtitle">
+        جدیدترین آگهی‌های منتشرشده در محله‌های مختلف را ببین.
+      </p>
+    </div>
+    <a class="section-link" href="{% url 'listings:list' %}">
+      مشاهده همه
+      {% ui_icon "arrow-left" "icon icon-sm" %}
+    </a>
+  </div>
+
+  {% if latest_listings %}
+    <div class="listing-grid home-listing-grid{% if latest_listings|length >= 4 %} has-featured{% endif %}">
+      {% for listing in latest_listings %}
+        {% if forloop.first and latest_listings|length >= 4 %}
+          {% include "partials/listing_card.html" with listing=listing variant="featured" reveal=True %}
+        {% else %}
+          {% include "partials/listing_card.html" with listing=listing reveal=True %}
+        {% endif %}
+      {% endfor %}
+    </div>
+
+    <div class="home-more">
+      <a class="button button-outline" href="{% url 'listings:list' %}">
+        مشاهده همه آگهی‌های محله
+        {% ui_icon "arrow-left" "icon icon-sm" %}
+      </a>
+    </div>
+  {% else %}
+    <div class="empty-state" data-reveal>
+      <div class="empty-symbol">
+        {% ui_icon "store" "icon" %}
+      </div>
+      <h2>اولین آگهی محله در راه است</h2>
+      <p>
+        هنوز آگهی منتشرشده‌ای وجود ندارد. اگر چیزی برای فروش یا ارائه داری،
+        اولین آگهی محله را ثبت کن.
+      </p>
       {% if user.is_authenticated %}
         <a class="button button-primary" href="{% url 'listings:create' %}">ثبت آگهی</a>
       {% else %}
@@ -110,4 +222,102 @@
   {% endif %}
 </section>
 
+<section class="benefits-section">
+  <div class="container">
+    <div class="section-heading" data-reveal>
+      <div>
+        <span class="eyebrow">چرا محله‌یار؟</span>
+        <h2>یک بازار محلی که کار را ساده می‌کند</h2>
+        <p class="section-subtitle">
+          همه چیز برای پیدا کردن آگهی‌های نزدیک و مدیریت راحت‌تر آن‌ها.
+        </p>
+      </div>
+    </div>
+
+    <div class="benefit-grid">
+      <article class="benefit-card" data-reveal>
+        <span class="benefit-icon">
+          {% ui_icon "map-pin" "icon icon-lg" %}
+        </span>
+        <h3>همسایه‌ها، نزدیک‌تر</h3>
+        <p>
+          آگهی‌ها با شهر و محله نمایش داده می‌شوند تا چیزی که می‌خواهی
+          همین نزدیکی پیدا شود.
+        </p>
+      </article>
+
+      <article class="benefit-card" data-reveal>
+        <span class="benefit-icon">
+          {% ui_icon "search" "icon icon-lg" %}
+        </span>
+        <h3>جست‌وجوی ساده</h3>
+        <p>
+          با جست‌وجو، فیلتر دسته‌بندی و محدوده قیمت، سریع‌تر به آگهی
+          موردنظرت برس.
+        </p>
+      </article>
+
+      <article class="benefit-card" data-reveal>
+        <span class="benefit-icon">
+          {% ui_icon "heart" "icon icon-lg" %}
+        </span>
+        <h3>ذخیره برای بعد</h3>
+        <p>
+          آگهی‌های موردعلاقه‌ات را ذخیره کن و هر زمان خواستی از پنل
+          علاقه‌مندی‌ها دوباره ببین.
+        </p>
+      </article>
+
+      <article class="benefit-card" data-reveal>
+        <span class="benefit-icon">
+          {% ui_icon "shield-check" "icon icon-lg" %}
+        </span>
+        <h3>بررسی و تأیید آگهی‌ها</h3>
+        <p>
+          آگهی‌ها پیش از انتشار توسط مدیر بررسی می‌شوند تا بازار محله
+          شفاف‌تر و قابل‌اعتمادتر باشد.
+        </p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section container home-cta">
+  <div class="cta-panel" data-reveal>
+    <div class="cta-copy">
+      <span class="eyebrow">نوبت توست</span>
+      <h2>چیزی برای فروش داری؟</h2>
+      <p>
+        آگهی‌ات را ثبت کن تا پس از تأیید، همسایه‌هایت آن را ببینند.
+        ثبت آگهی چند دقیقه بیشتر وقت نمی‌گیرد.
+      </p>
+      <div class="cta-actions">
+        <a
+          class="button button-primary button-lg"
+          href="{% if user.is_authenticated %}{% url 'listings:create' %}{% else %}{% url 'accounts:login' %}?next={% url 'listings:create' %}{% endif %}"
+        >
+          {% ui_icon "plus" "icon icon-sm" %}
+          ثبت آگهی
+        </a>
+        <a class="button button-outline button-lg" href="{% url 'listings:list' %}">
+          اول آگهی‌ها را ببینم
+        </a>
+      </div>
+    </div>
+
+    <div class="cta-visual" aria-hidden="true">
+      <span class="cta-orbit cta-orbit--one"></span>
+      <span class="cta-orbit cta-orbit--two"></span>
+      <span class="cta-store">
+        {% ui_icon "store" "icon icon-xl" %}
+      </span>
+      <span class="cta-pin">
+        {% ui_icon "map-pin" "icon" %}
+      </span>
+      <span class="cta-spark">
+        {% ui_icon "sparkles" "icon" %}
+      </span>
+    </div>
+  </div>
+</section>
 {% endblock %}

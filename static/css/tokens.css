@@ -82,8 +82,6 @@
     --color-warning-border: var(--warning-border);
     --color-danger-border: var(--danger-border);
 
-    --gradient-brand: linear-gradient(135deg, var(--brand-700), var(--brand-500));
-    --gradient-brand-soft: linear-gradient(135deg, var(--brand-50), #ffffff);
     --surface-glass: rgba(255, 255, 255, 0.86);
     --overlay: rgba(11, 18, 32, 0.56);
 
@@ -146,12 +144,6 @@
     --duration: 220ms;
     --duration-slow: 360ms;
 
-    --hero-bg: #f1f5ff;
-    --hero-glow: rgba(207, 224, 255, 0.8);
-    --hero-surface: rgba(255, 255, 255, 0.95);
-    --hero-card-surface: rgba(248, 250, 255, 0.86);
-    --hero-card-border: rgba(255, 255, 255, 0.82);
-    --hero-card-shadow: 0 12px 34px rgba(36, 69, 165, 0.07);
     --category-vehicle: #2f5fc4;
     --category-vehicle-bg: #e8efff;
     --category-tech: #6c4bb2;

@@ -1,5 +1,9 @@
 
 {% extends "base.html" %}
+{% load ui %}
+
+{% block title %}آگهی‌های موردعلاقه | محله‌یار{% endblock %}
+{% block meta_description %}آگهی‌های ذخیره‌شده شما در محله‌یار.{% endblock %}
 
 {% block content %}
 <section class="page-section container">
@@ -8,71 +12,40 @@
         <p>آگهی‌هایی که برای دسترسی سریع‌تر ذخیره کرده‌ای.</p>
     </div>
 
-    <div class="listing-grid">
-        {% for favorite in favorites %}
-            {% with listing=favorite.listing %}
-                <article class="listing-card">
-                    <a class="listing-image" href="{% url 'listings:detail' listing.pk listing.slug %}">
-                        {% with cover=listing.images.all|first %}
-                            {% if cover %}
-                                <img
-                                    src="{{ cover.image.url }}"
-                                    alt="{{ cover.alt_text|default:listing.title }}"
-                                    loading="lazy"
-                                >
-                            {% else %}
-                                <span class="image-placeholder">ب</span>
-                            {% endif %}
-                        {% endwith %}
-                    </a>
+    {% if favorites %}
+        <div class="listing-grid">
+            {% for favorite in favorites %}
+                {% include "partials/listing_card.html" with listing=favorite.listing favorited=True %}
+            {% endfor %}
+        </div>
 
-                    <div class="listing-card-body">
-                        <span class="listing-category">{{ listing.category.name }}</span>
-                        <h2>
-                            <a href="{% url 'listings:detail' listing.pk listing.slug %}">
-                                {{ listing.title }}
-                            </a>
-                        </h2>
-                        <p class="listing-location">{{ listing.location_label }}</p>
-                        <strong class="listing-price">{{ listing.display_price }}</strong>
-                    </div>
+        {% if page_obj.has_other_pages %}
+            <nav class="pagination" aria-label="صفحه‌بندی">
+                {% if page_obj.has_previous %}
+                    <a href="?page={{ page_obj.previous_page_number }}">قبلی</a>
+                {% endif %}
 
-                    <form
-                        method="post"
-                        action="{% url 'listings:toggle_favorite' listing.pk %}"
-                    >
-                        {% csrf_token %}
-                        <input
-                            type="hidden"
-                            name="next"
-                            value="{{ request.get_full_path }}"
-                        >
-                        <button type="submit" class="button button-outline">
-                            حذف از علاقه‌مندی‌ها
-                        </button>
-                    </form>
-                </article>
-            {% endwith %}
-        {% empty %}
-            <p>هنوز آگهی‌ای به علاقه‌مندی‌ها اضافه نکرده‌ای.</p>
+                <span>صفحه {{ page_obj.number }} از {{ page_obj.paginator.num_pages }}</span>
+
+                {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}">بعدی</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-symbol">
+                {% ui_icon "heart" "icon" %}
+            </div>
+            <h2>هنوز آگهی‌ای را ذخیره نکرده‌ای</h2>
+            <p>
+                هر آگهی‌ای که برای بعد ذخیره کنی، اینجا نگه داشته می‌شود
+                تا راحت‌تر پیدایش کنی.
+            </p>
             <a href="{% url 'listings:list' %}" class="button button-primary">
                 مشاهده آگهی‌ها
             </a>
-        {% endfor %}
-    </div>
-
-    {% if page_obj.has_other_pages %}
-        <nav class="pagination" aria-label="صفحه‌بندی">
-            {% if page_obj.has_previous %}
-                <a href="?page={{ page_obj.previous_page_number }}">قبلی</a>
-            {% endif %}
-
-            <span>صفحه {{ page_obj.number }} از {{ page_obj.paginator.num_pages }}</span>
-
-            {% if page_obj.has_next %}
-                <a href="?page={{ page_obj.next_page_number }}">بعدی</a>
-            {% endif %}
-        </nav>
+        </div>
     {% endif %}
 </section>
 {% endblock %}

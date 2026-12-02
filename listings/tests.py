@@ -825,3 +825,85 @@ class ReportTests(ListingTestDataMixin, TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("reason", response.context["form"].errors)
         self.assertEqual(ListingReport.objects.count(), 0)
+
+
+class SharedListingCardTests(ListingTestDataMixin, TestCase):
+    def test_list_page_uses_shared_card_and_favorite_endpoint(self):
+        Favorite.objects.create(user=self.other, listing=self.published)
+        self.client.force_login(self.other)
+
+        response = self.client.get(reverse("listings:list"))
+
+        self.assertContains(response, "listing-card-title")
+        self.assertContains(
+            response,
+            reverse("listings:toggle_favorite", args=[self.published.pk]),
+        )
+        self.assertContains(response, "favorite-button is-active")
+        self.assertContains(response, 'aria-pressed="true"')
+        self.assertContains(response, "۵٬۰۰۰٬۰۰۰ تومان")
+
+    def test_favorites_page_uses_shared_card(self):
+        Favorite.objects.create(user=self.other, listing=self.published)
+        self.client.force_login(self.other)
+
+        response = self.client.get(reverse("listings:my_favorites"))
+
+        self.assertContains(response, "listing-card")
+        self.assertContains(response, "favorite-button is-active")
+        self.assertContains(response, "favorite-form")
+        self.assertContains(response, "حذف از علاقه‌مندی‌ها")
+        self.assertNotContains(response, "هنوز آگهی‌ای را ذخیره نکرده‌ای")
+
+    def test_favorites_page_empty_state_is_outside_grid(self):
+        self.client.force_login(self.other)
+
+        response = self.client.get(reverse("listings:my_favorites"))
+
+        self.assertContains(response, "هنوز آگهی‌ای را ذخیره نکرده‌ای")
+        self.assertContains(response, "empty-state")
+        self.assertNotContains(response, "listing-card--default")
+
+    def test_my_listings_uses_dashboard_card(self):
+        self.client.force_login(self.owner)
+
+        response = self.client.get(reverse("listings:my_listings"))
+
+        self.assertContains(response, "listing-card--dashboard")
+        self.assertContains(response, "listing-card-actions")
+        self.assertContains(
+            response,
+            reverse("listings:edit", args=[self.published.pk]),
+        )
+        self.assertContains(
+            response,
+            reverse("listings:delete", args=[self.published.pk]),
+        )
+        self.assertContains(response, "منتشرشده")
+
+    def test_favorite_card_post_updates_home_state(self):
+        self.client.force_login(self.other)
+
+        response = self.client.post(
+            reverse("listings:toggle_favorite", args=[self.published.pk]),
+            {"next": reverse("core:home")},
+        )
+
+        self.assertRedirects(response, reverse("core:home"))
+        self.assertTrue(
+            Favorite.objects.filter(
+                user=self.other,
+                listing=self.published,
+            ).exists()
+        )
+
+        home = self.client.get(reverse("core:home"))
+        self.assertContains(home, "favorite-button is-active")
+        self.assertContains(home, 'aria-pressed="true"')
+
+    def test_shared_card_shows_new_badge_for_recent_listing(self):
+        response = self.client.get(reverse("listings:list"))
+
+        self.assertContains(response, "badge-new")
+        self.assertContains(response, "تازه")
+        self.assertContains(response, "همین حالا")
