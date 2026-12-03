@@ -1,46 +1,41 @@
-
-{% extends "base.html" %}
+{% extends "accounts/auth_shell.html" %}
 
 {% block title %}ثبت‌نام | محله‌یار{% endblock %}
 {% block meta_description %}ساخت حساب کاربری در محله‌یار برای استفاده از امکانات سایت.{% endblock %}
 
-{% block content %}
-<section class="auth-section container">
-  <div class="auth-card">
-    <a class="brand auth-brand" href="{% url 'core:home' %}">
-      <span class="brand-mark">ب</span>
-      <span>بازار<span class="brand-accent">محلی</span></span>
-    </a>
-
-    <h1>به محله‌یار خوش آمدی</h1>
-    <p class="auth-description">حساب خودت را بساز و برای شروع آماده شو.</p>
-
-    <form method="post" class="form-stack">
-      {% csrf_token %}
-      {% if form.non_field_errors %}
-        <div class="form-error">{{ form.non_field_errors }}</div>
-      {% endif %}
-
-      {% for field in form %}
-        <div class="form-field">
-          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
-          {{ field }}
-          {% if field.help_text %}
-            <small class="field-help">{{ field.help_text }}</small>
-          {% endif %}
-          {% for error in field.errors %}
-            <small class="field-error">{{ error }}</small>
-          {% endfor %}
-        </div>
-      {% endfor %}
-
-      <button class="button button-primary button-full" type="submit">ساخت حساب کاربری</button>
-    </form>
-
-    <p class="auth-switch">
-      قبلاً ثبت‌نام کرده‌ای؟
-      <a href="{% url 'accounts:login' %}">وارد شو</a>
+{% block auth_content %}
+  <div class="auth-card-header">
+    <span class="eyebrow">به محله خوش آمدی</span>
+    <h1>ساخت حساب کاربری</h1>
+    <p class="auth-description">
+      چند قدم کوتاه تا دیدن آگهی‌های نزدیک و ثبت اولین آگهی.
     </p>
   </div>
-</section>
+
+  <form method="post" class="form-stack" data-submit-once>
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+      <div class="form-error" role="alert">
+        {{ form.non_field_errors }}
+      </div>
+    {% endif %}
+
+    {% include "partials/form_field.html" with field=form.display_name %}
+
+    {% include "partials/form_field.html" with field=form.identifier help_text="با ایمیل یا شماره موبایل ثبت‌نام کن؛ همین شناسه برای ورود استفاده می‌شود." %}
+
+    {% include "partials/form_field.html" with field=form.password1 %}
+
+    {% include "partials/form_field.html" with field=form.password2 %}
+
+    <button class="button button-primary button-full" type="submit">
+      ساخت حساب کاربری
+    </button>
+  </form>
+
+  <p class="auth-switch">
+    قبلاً ثبت‌نام کرده‌ای؟
+    <a href="{% url 'accounts:login' %}">وارد شو</a>
+  </p>
 {% endblock %}

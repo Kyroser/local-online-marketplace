@@ -1,0 +1,42 @@
+{% load ui %}
+<div class="form-field{% if field.field.widget.input_type == 'checkbox' %} form-field--checkbox{% endif %}{% if field.errors %} has-error{% endif %}">
+  {% if field.field.widget.input_type == "checkbox" %}
+    {{ field }}
+    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+  {% else %}
+    <label for="{{ field.id_for_label }}">
+      {{ field.label }}
+      {% if field.field.required %}<span class="required-mark" aria-hidden="true">*</span>{% endif %}
+    </label>
+
+    {% if field.field.widget.input_type == "password" %}
+      <div class="password-control">
+        {{ field }}
+        <button
+          class="password-toggle"
+          type="button"
+          data-password-toggle
+          aria-controls="{{ field.id_for_label }}"
+          aria-label="نمایش رمز عبور"
+          aria-pressed="false"
+          hidden
+        >
+          <span class="password-icon-show">{% ui_icon "eye" "icon icon-sm" %}</span>
+          <span class="password-icon-hide">{% ui_icon "eye-off" "icon icon-sm" %}</span>
+        </button>
+      </div>
+    {% else %}
+      {{ field }}
+    {% endif %}
+  {% endif %}
+
+  {% if help_text %}
+    <small class="field-help">{{ help_text }}</small>
+  {% elif field.help_text %}
+    <small class="field-help">{{ field.help_text|safe }}</small>
+  {% endif %}
+
+  {% for error in field.errors %}
+    <small class="field-error" id="{{ field.auto_id }}-error">{{ error }}</small>
+  {% endfor %}
+</div>

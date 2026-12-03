@@ -7,9 +7,22 @@
 
 {% block content %}
 <section class="page-section container">
-    <div class="page-heading">
-        <h1>آگهی‌های موردعلاقه من</h1>
-        <p>آگهی‌هایی که برای دسترسی سریع‌تر ذخیره کرده‌ای.</p>
+    <div class="page-heading page-heading-row">
+        <div>
+            <span class="eyebrow">ذخیره‌شده‌های تو</span>
+            <h1>آگهی‌های موردعلاقه</h1>
+            <p>
+                {% if page_obj.paginator.count %}
+                    {{ page_obj.paginator.count|fa_digits }} آگهی برای دسترسی سریع‌تر ذخیره کرده‌ای.
+                {% else %}
+                    آگهی‌هایی که برای دسترسی سریع‌تر ذخیره می‌کنی، اینجا نگه داشته می‌شوند.
+                {% endif %}
+            </p>
+        </div>
+        <a class="button button-outline" href="{% url 'listings:list' %}">
+            {% ui_icon "search" "icon icon-sm" %}
+            جست‌وجوی آگهی‌ها
+        </a>
     </div>
 
     {% if favorites %}

@@ -3,7 +3,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import IntegrityError, transaction
-from django.db.models import F, Q
+from django.db.models import Count, F, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -12,7 +12,6 @@ from django.views.decorators.http import require_POST
 from .forms import ListingForm, ListingReportForm
 from .models import Category, Listing, Favorite, ListingReport
 from .selectors import published_listings, with_favorite_state
-
 
 
 def listing_list(request):
@@ -153,6 +152,11 @@ def listing_detail(request, pk, slug):
             listing=listing,
         ).exists()
 
+    seller_published_count = Listing.objects.filter(
+        owner=listing.owner,
+        status=Listing.Status.PUBLISHED,
+    ).count()
+
     return render(
         request,
         "listings/detail.html",
@@ -160,13 +164,15 @@ def listing_detail(request, pk, slug):
             "listing": listing,
             "similar_listings": similar_listings,
             "is_favorited": is_favorited,
+            "seller_published_count": seller_published_count,
+            "has_images": bool(listing.images.all()),
         },
     )
 
 @login_required
 def listing_report(request, pk):
     listing = get_object_or_404(
-        Listing,
+        Listing.objects.prefetch_related("images"),
         pk=pk,
         status=Listing.Status.PUBLISHED,
     )
@@ -315,21 +321,60 @@ def listing_delete(request, pk):
 
 @login_required
 def my_listings(request):
-    listings = with_favorite_state(
-        Listing.objects
-        .filter(owner=request.user)
-        .select_related("category")
-        .prefetch_related("images"),
-        request.user,
+    base_listings = Listing.objects.filter(owner=request.user)
+    counts = base_listings.aggregate(
+        total=Count("id"),
+        published=Count(
+            "id",
+            filter=Q(status=Listing.Status.PUBLISHED),
+        ),
+        pending=Count(
+            "id",
+            filter=Q(status=Listing.Status.PENDING),
+        ),
+        rejected=Count(
+            "id",
+            filter=Q(status=Listing.Status.REJECTED),
+        ),
+        draft=Count(
+            "id",
+            filter=Q(status=Listing.Status.DRAFT),
+        ),
     )
+
+    status_filter = request.GET.get("status", "")
+    valid_statuses = {value for value, _label in Listing.Status.choices}
+    if status_filter not in valid_statuses:
+        status_filter = ""
+
+    listings = (
+        base_listings
+        .select_related("category")
+        .prefetch_related("images")
+    )
+    if status_filter:
+        listings = listings.filter(status=status_filter)
+
+    listings = with_favorite_state(listings, request.user)
 
     paginator = Paginator(listings, 12)
     page_obj = paginator.get_page(request.GET.get("page"))
 
+    favorites_count = Favorite.objects.filter(
+        user=request.user,
+        listing__status=Listing.Status.PUBLISHED,
+    ).count()
+
     return render(
         request,
         "listings/my_listings.html",
-        {"page_obj": page_obj},
+        {
+            "page_obj": page_obj,
+            "counts": counts,
+            "favorites_count": favorites_count,
+            "status_filter": status_filter,
+            "status_choices": Listing.Status.choices,
+        },
     )
 
 

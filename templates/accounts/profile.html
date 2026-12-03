@@ -1,46 +1,111 @@
-
 {% extends "base.html" %}
+{% load ui %}
+
+{% block title %}پروفایل من | محله‌یار{% endblock %}
+{% block meta_description %}مدیریت اطلاعات حساب کاربری در محله‌یار.{% endblock %}
 
 {% block content %}
-<section class="page-section container">
-    <div class="page-heading">
-        <h1>پروفایل من</h1>
-        <p>اطلاعات حساب کاربری خود را مشاهده و نام نمایشی را ویرایش کن.</p>
+<section class="container page-section profile-page">
+  <div class="profile-header">
+    <div class="profile-identity">
+      <span class="avatar profile-avatar" aria-hidden="true">
+        {{ user.display_name|default:"م"|first }}
+      </span>
+      <div>
+        <span class="eyebrow">حساب کاربری</span>
+        <h1>{{ user.display_name|default:"کاربر محله‌یار" }}</h1>
+        <p class="profile-meta">
+          عضو محله‌یار از {{ user.date_joined|date:"j F Y" }}
+        </p>
+      </div>
     </div>
 
-    <div class="search-panel">
-        <p>
-            <strong>شناسه ورود:</strong>
-            {{ request.user.login_id }}
-        </p>
-
-        <p>
-            <strong>ایمیل:</strong>
-            {{ request.user.email|default:"ثبت نشده" }}
-        </p>
-
-        <p>
-            <strong>شماره تماس:</strong>
-            {{ request.user.phone|default:"ثبت نشده" }}
-        </p>
-
-        <form method="post">
-            {% csrf_token %}
-
-            {% for field in form %}
-                <div class="search-field">
-                    {{ field.label_tag }}
-                    {{ field }}
-                    {% for error in field.errors %}
-                        <p class="field-error">{{ error }}</p>
-                    {% endfor %}
-                </div>
-            {% endfor %}
-
-            <button type="submit" class="button button-primary">
-                ذخیره تغییرات
-            </button>
-        </form>
+    <div class="profile-header-actions">
+      <a class="button button-outline" href="{% url 'listings:my_listings' %}">
+        {% ui_icon "store" "icon icon-sm" %}
+        آگهی‌های من
+      </a>
+      <a class="button button-ghost" href="{% url 'listings:my_favorites' %}">
+        {% ui_icon "heart" "icon icon-sm" %}
+        علاقه‌مندی‌ها
+      </a>
     </div>
+  </div>
+
+  <div class="stat-grid profile-stats">
+    <article class="stat-card">
+      <span class="stat-icon">{% ui_icon "store" "icon" %}</span>
+      <span class="stat-value">{{ listing_counts.total|fa_digits }}</span>
+      <span class="stat-label">کل آگهی‌ها</span>
+    </article>
+    <article class="stat-card">
+      <span class="stat-icon stat-icon-success">{% ui_icon "check-circle" "icon" %}</span>
+      <span class="stat-value">{{ listing_counts.published|fa_digits }}</span>
+      <span class="stat-label">منتشرشده</span>
+    </article>
+    <article class="stat-card">
+      <span class="stat-icon stat-icon-warning">{% ui_icon "clock" "icon" %}</span>
+      <span class="stat-value">{{ listing_counts.pending|fa_digits }}</span>
+      <span class="stat-label">در انتظار تأیید</span>
+    </article>
+    <article class="stat-card">
+      <span class="stat-icon stat-icon-heart">{% ui_icon "heart" "icon" %}</span>
+      <span class="stat-value">{{ favorites_count|fa_digits }}</span>
+      <span class="stat-label">علاقه‌مندی‌ها</span>
+    </article>
+  </div>
+
+  <div class="profile-grid">
+    <section class="profile-card" aria-labelledby="account-info-title">
+      <div class="profile-card-header">
+        <h2 id="account-info-title">اطلاعات حساب</h2>
+        <span class="badge badge-brand">فعال</span>
+      </div>
+
+      <dl class="info-list">
+        <div class="info-row">
+          <dt>شناسه ورود</dt>
+          <dd>{{ user.login_id }}</dd>
+        </div>
+        <div class="info-row">
+          <dt>ایمیل</dt>
+          <dd>{{ user.email|default:"ثبت نشده" }}</dd>
+        </div>
+        <div class="info-row">
+          <dt>شماره موبایل</dt>
+          <dd>{{ user.phone|default:"ثبت نشده" }}</dd>
+        </div>
+        <div class="info-row">
+          <dt>تاریخ عضویت</dt>
+          <dd>{{ user.date_joined|date:"j F Y" }}</dd>
+        </div>
+      </dl>
+
+      <p class="profile-hint">
+        {% ui_icon "info" "icon icon-sm" %}
+        ایمیل و شماره موبایل فعلاً از این صفحه قابل ویرایش نیستند.
+      </p>
+    </section>
+
+    <section class="profile-card" aria-labelledby="edit-profile-title">
+      <div class="profile-card-header">
+        <h2 id="edit-profile-title">ویرایش پروفایل</h2>
+      </div>
+
+      <form method="post" class="form-stack" data-submit-once>
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+          <div class="form-error" role="alert">{{ form.non_field_errors }}</div>
+        {% endif %}
+
+        {% include "partials/form_field.html" with field=form.display_name help_text="این نام در کنار آگهی‌ها و در حساب کاربری نمایش داده می‌شود." %}
+
+        <button class="button button-primary" type="submit">
+          ذخیره تغییرات
+        </button>
+      </form>
+    </section>
+  </div>
 </section>
 {% endblock %}

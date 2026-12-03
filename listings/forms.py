@@ -1,18 +1,26 @@
-from .validators import validate_image
 from django import forms
 from django.core.exceptions import ValidationError
 
 from .models import Category, Listing, ListingImage, ListingReport
+from .validators import validate_image
 
 
 class MultipleFileInput(forms.ClearableFileInput):
     allow_multiple_selected = True
 
+    def __init__(self, attrs=None):
+        default_attrs = {
+            "accept": "image/jpeg,image/png,image/webp",
+            "data-image-input": "",
+        }
+        if attrs:
+            default_attrs.update(attrs)
+        super().__init__(default_attrs)
+
 
 class MultipleFileField(forms.FileField):
     widget = MultipleFileInput
 
-    
     def clean(self, data, initial=None):
         if not data:
             return []
@@ -49,8 +57,29 @@ class ListingForm(forms.ModelForm):
             "longitude",
         )
         widgets = {
-            "description": forms.Textarea(attrs={"rows": 6}),
-            "price": forms.NumberInput(attrs={"min": 0}),
+            "category": forms.Select(),
+            "title": forms.TextInput(
+                attrs={
+                    "placeholder": "مثلاً دوچرخه شهری سالم",
+                }
+            ),
+            "description": forms.Textarea(
+                attrs={
+                    "rows": 7,
+                    "placeholder": "جزئیات کالا یا خدمت، وضعیت و شرایط را بنویس...",
+                }
+            ),
+            "price": forms.NumberInput(
+                attrs={
+                    "min": 0,
+                    "inputmode": "numeric",
+                    "placeholder": "مبلغ به تومان",
+                }
+            ),
+            "city": forms.TextInput(attrs={"placeholder": "مثلاً تهران"}),
+            "neighborhood": forms.TextInput(
+                attrs={"placeholder": "مثلاً ونک"}
+            ),
             "latitude": forms.HiddenInput(),
             "longitude": forms.HiddenInput(),
         }
@@ -171,7 +200,7 @@ class ListingReportForm(forms.ModelForm):
             "reason": forms.Select(),
             "description": forms.Textarea(
                 attrs={
-                    "rows": 4,
+                    "rows": 5,
                     "placeholder": "در صورت نیاز، جزئیات بیشتری بنویسید...",
                 }
             ),

@@ -1,19 +1,74 @@
-
 {% extends "base.html" %}
 {% load ui %}
 
 {% block title %}آگهی‌های من | محله‌یار{% endblock %}
+{% block meta_description %}مدیریت آگهی‌های شما در محله‌یار.{% endblock %}
 
 {% block content %}
-<section class="container page-section">
+<section class="container page-section dashboard-page">
   <div class="page-heading page-heading-row">
     <div>
       <span class="eyebrow">پنل کاربری</span>
       <h1>آگهی‌های من</h1>
-      <p>وضعیت آگهی‌هایت را بررسی و آن‌ها را مدیریت کن.</p>
+      <p>وضعیت آگهی‌هایت را ببین، ویرایش کن و مسیر انتشارشان را دنبال کن.</p>
     </div>
-    <a class="button button-primary" href="{% url 'listings:create' %}">{% ui_icon "plus" "icon icon-sm" %}ثبت آگهی جدید</a>
+    <a class="button button-primary" href="{% url 'listings:create' %}">
+      {% ui_icon "plus" "icon icon-sm" %}
+      ثبت آگهی جدید
+    </a>
   </div>
+
+  <div class="stat-grid dashboard-stats">
+    <article class="stat-card">
+      <span class="stat-icon">{% ui_icon "store" "icon" %}</span>
+      <span class="stat-value">{{ counts.total|fa_digits }}</span>
+      <span class="stat-label">کل آگهی‌ها</span>
+    </article>
+    <article class="stat-card">
+      <span class="stat-icon stat-icon-success">{% ui_icon "check-circle" "icon" %}</span>
+      <span class="stat-value">{{ counts.published|fa_digits }}</span>
+      <span class="stat-label">منتشرشده</span>
+    </article>
+    <article class="stat-card">
+      <span class="stat-icon stat-icon-warning">{% ui_icon "clock" "icon" %}</span>
+      <span class="stat-value">{{ counts.pending|fa_digits }}</span>
+      <span class="stat-label">در انتظار تأیید</span>
+    </article>
+    <article class="stat-card">
+      <span class="stat-icon stat-icon-heart">{% ui_icon "heart" "icon" %}</span>
+      <span class="stat-value">{{ favorites_count|fa_digits }}</span>
+      <span class="stat-label">علاقه‌مندی‌ها</span>
+    </article>
+  </div>
+
+  <nav class="status-tabs" aria-label="فیلتر وضعیت آگهی‌ها">
+    <a
+      class="status-tab{% if not status_filter %} is-active{% endif %}"
+      href="{% url 'listings:my_listings' %}"
+      {% if not status_filter %}aria-current="page"{% endif %}
+    >
+      همه
+      <span>{{ counts.total|fa_digits }}</span>
+    </a>
+    {% for value, label in status_choices %}
+      <a
+        class="status-tab{% if status_filter == value %} is-active{% endif %}"
+        href="?status={{ value }}"
+        {% if status_filter == value %}aria-current="page"{% endif %}
+      >
+        {{ label }}
+        {% if value == "published" %}
+          <span>{{ counts.published|fa_digits }}</span>
+        {% elif value == "pending" %}
+          <span>{{ counts.pending|fa_digits }}</span>
+        {% elif value == "rejected" %}
+          <span>{{ counts.rejected|fa_digits }}</span>
+        {% elif value == "draft" %}
+          <span>{{ counts.draft|fa_digits }}</span>
+        {% endif %}
+      </a>
+    {% endfor %}
+  </nav>
 
   {% if page_obj.object_list %}
     <div class="my-listings">
@@ -25,19 +80,24 @@
     {% if page_obj.has_other_pages %}
       <nav class="pagination" aria-label="صفحه‌بندی">
         {% if page_obj.has_previous %}
-          <a href="?page={{ page_obj.previous_page_number }}">قبلی</a>
+          <a href="?{% if status_filter %}status={{ status_filter }}&{% endif %}page={{ page_obj.previous_page_number }}">قبلی</a>
         {% endif %}
-        <span>صفحه {{ page_obj.number }} از {{ page_obj.paginator.num_pages }}</span>
+        <span>صفحه {{ page_obj.number|fa_digits }} از {{ page_obj.paginator.num_pages|fa_digits }}</span>
         {% if page_obj.has_next %}
-          <a href="?page={{ page_obj.next_page_number }}">بعدی</a>
+          <a href="?{% if status_filter %}status={{ status_filter }}&{% endif %}page={{ page_obj.next_page_number }}">بعدی</a>
         {% endif %}
       </nav>
     {% endif %}
+  {% elif counts.total %}
+    <div class="empty-state">
+      <div class="empty-symbol">{% ui_icon "filter" "icon" %}</div>
+      <h2>در این وضعیت آگهی‌ای وجود ندارد</h2>
+      <p>وضعیت دیگری را انتخاب کن یا فیلتر را پاک کن.</p>
+      <a class="button button-outline" href="{% url 'listings:my_listings' %}">نمایش همه آگهی‌ها</a>
+    </div>
   {% else %}
     <div class="empty-state">
-      <div class="empty-symbol">
-        {% ui_icon "store" "icon" %}
-      </div>
+      <div class="empty-symbol">{% ui_icon "store" "icon" %}</div>
       <h2>هنوز آگهی‌ای ثبت نکرده‌ای</h2>
       <p>اولین آگهی‌ات را ثبت کن؛ پس از تأیید مدیر در سایت نمایش داده می‌شود.</p>
       <a class="button button-primary" href="{% url 'listings:create' %}">ثبت اولین آگهی</a>

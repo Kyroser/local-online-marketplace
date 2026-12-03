@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load ui %}
+
+{% block body_class %}auth-page{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+  <div class="container auth-layout">
+    <aside class="auth-visual" aria-label="درباره محله‌یار">
+      <a class="brand auth-visual-brand" href="{% url 'core:home' %}">
+        {% include "partials/logo_mark.html" %}
+        <span class="brand-copy">
+          <span class="brand-name">محله<span class="brand-accent">‌یار</span></span>
+          <span class="brand-tagline">بازار محله، نزدیک و قابل‌اعتماد</span>
+        </span>
+      </a>
+
+      <div class="auth-visual-copy">
+        <span class="eyebrow">همین نزدیکی</span>
+        <h2>بازار محله‌ات را ساده‌تر کن.</h2>
+        <p>
+          آگهی‌های نزدیک را ببین، برای بعد ذخیره کن و با یک حساب کاربری
+          همه‌چیز را در یک جا مدیریت کن.
+        </p>
+      </div>
+
+      <ul class="auth-benefits">
+        <li>
+          {% ui_icon "map-pin" "icon" %}
+          <span>آگهی‌های محلی و نزدیک</span>
+        </li>
+        <li>
+          {% ui_icon "heart" "icon" %}
+          <span>ذخیره آگهی‌های موردعلاقه</span>
+        </li>
+        <li>
+          {% ui_icon "shield-check" "icon" %}
+          <span>آگهی‌های بررسی‌شده</span>
+        </li>
+      </ul>
+
+      <span class="auth-visual-route" aria-hidden="true">
+        {% ui_icon "map-pin" "icon" %}
+      </span>
+    </aside>
+
+    <div class="auth-card">
+      {% block auth_content %}{% endblock %}
+    </div>
+  </div>
+</section>
+{% endblock %}

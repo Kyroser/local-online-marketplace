@@ -2,10 +2,13 @@
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
+from django.db.models import Count, Q
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_POST
 
-from .forms import LoginForm, RegisterForm, ProfileForm
+from listings.models import Favorite, Listing
+
+from .forms import LoginForm, ProfileForm, RegisterForm
 
 
 def register_view(request):
@@ -64,7 +67,7 @@ def login_view(request):
         "accounts/login.html",
         {
             "form": form,
-            "next": request.GET.get("next", ""),
+            "next": request.POST.get("next") or request.GET.get("next", ""),
         },
     )
 
@@ -87,8 +90,28 @@ def profile_view(request):
     else:
         form = ProfileForm(instance=request.user)
 
+    listing_counts = Listing.objects.filter(owner=request.user).aggregate(
+        total=Count("id"),
+        published=Count(
+            "id",
+            filter=Q(status=Listing.Status.PUBLISHED),
+        ),
+        pending=Count(
+            "id",
+            filter=Q(status=Listing.Status.PENDING),
+        ),
+    )
+    favorites_count = Favorite.objects.filter(
+        user=request.user,
+        listing__status=Listing.Status.PUBLISHED,
+    ).count()
+
     return render(
         request,
         "accounts/profile.html",
-        {"form": form},
+        {
+            "form": form,
+            "listing_counts": listing_counts,
+            "favorites_count": favorites_count,
+        },
     )

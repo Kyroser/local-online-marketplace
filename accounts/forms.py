@@ -13,20 +13,43 @@ class RegisterForm(forms.Form):
     identifier = forms.CharField(
         label="ایمیل یا شماره موبایل",
         max_length=254,
+        widget=forms.TextInput(
+            attrs={
+                "autocomplete": "username",
+                "placeholder": "مثلاً 09121234567 یا name@example.com",
+            }
+        ),
     )
     display_name = forms.CharField(
         label="نام نمایشی",
         max_length=80,
+        widget=forms.TextInput(
+            attrs={
+                "autocomplete": "nickname",
+                "autofocus": True,
+                "placeholder": "نامی که در محله‌یار دیده می‌شود",
+            }
+        ),
     )
     password1 = forms.CharField(
         label="رمز عبور",
         strip=False,
-        widget=forms.PasswordInput,
+        widget=forms.PasswordInput(
+            attrs={
+                "autocomplete": "new-password",
+                "placeholder": "حداقل ۸ کاراکتر",
+            }
+        ),
     )
     password2 = forms.CharField(
         label="تکرار رمز عبور",
         strip=False,
-        widget=forms.PasswordInput,
+        widget=forms.PasswordInput(
+            attrs={
+                "autocomplete": "new-password",
+                "placeholder": "رمز عبور را دوباره وارد کن",
+            }
+        ),
     )
 
     def clean_identifier(self):
@@ -104,11 +127,23 @@ class LoginForm(forms.Form):
     identifier = forms.CharField(
         label="ایمیل یا شماره موبایل",
         max_length=254,
+        widget=forms.TextInput(
+            attrs={
+                "autocomplete": "username",
+                "autofocus": True,
+                "placeholder": "ایمیل یا شماره موبایل",
+            }
+        ),
     )
     password = forms.CharField(
         label="رمز عبور",
         strip=False,
-        widget=forms.PasswordInput,
+        widget=forms.PasswordInput(
+            attrs={
+                "autocomplete": "current-password",
+                "placeholder": "رمز عبور",
+            }
+        ),
     )
 
 class ProfileForm(forms.ModelForm):
@@ -121,9 +156,9 @@ class ProfileForm(forms.ModelForm):
         widgets = {
             "display_name": forms.TextInput(
                 attrs={
-                    "class": "form-control",
+                    "autocomplete": "nickname",
                     "placeholder": "نامی که در سایت نمایش داده می‌شود",
-                    "maxlength": "100",
+                    "maxlength": "80",
                 }
             ),
         }

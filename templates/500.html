@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load ui %}
+
+{% block title %}خطای سرور | محله‌یار{% endblock %}
+{% block meta_description %}خطای غیرمنتظره در محله‌یار.{% endblock %}
+
+{% block content %}
+<section class="container error-page">
+  <div class="error-card">
+    <span class="error-code">۵۰۰</span>
+    <span class="empty-symbol error-symbol">{% ui_icon "alert-circle" "icon" %}</span>
+    <h1>مشکلی پیش آمد</h1>
+    <p>
+      در پردازش این درخواست خطایی رخ داد. لطفاً دوباره تلاش کن؛
+      اگر مشکل ادامه داشت بعداً سر بزن.
+    </p>
+    <div class="error-actions">
+      <a class="button button-primary" href="{% url 'core:home' %}">بازگشت به خانه</a>
+      <a class="button button-outline" href="{% url 'listings:list' %}">مشاهده آگهی‌ها</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

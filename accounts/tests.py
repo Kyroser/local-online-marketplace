@@ -273,3 +273,37 @@ class ProfileTests(TestCase):
 
         self.assertEqual(response.status_code, 405)
         self.assertIn("_auth_user_id", self.client.session)
+
+
+class AuthPageDesignTests(TestCase):
+    def test_login_form_has_password_toggle_and_autocomplete(self):
+        response = self.client.get(reverse("accounts:login"))
+
+        self.assertContains(response, "data-password-toggle")
+        self.assertContains(response, 'autocomplete="username"')
+        self.assertContains(response, 'autocomplete="current-password"')
+        self.assertContains(response, "ورود به حساب")
+
+    def test_register_form_has_password_toggle_and_autocomplete(self):
+        response = self.client.get(reverse("accounts:register"))
+
+        self.assertContains(response, "data-password-toggle")
+        self.assertContains(response, 'autocomplete="username"')
+        self.assertContains(response, 'autocomplete="new-password"')
+        self.assertContains(response, "ساخت حساب کاربری")
+
+    def test_invalid_login_preserves_next_value(self):
+        response = self.client.post(
+            reverse("accounts:login"),
+            {
+                "identifier": "user@example.com",
+                "password": "wrong-password",
+                "next": reverse("listings:create"),
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(
+            response,
+            'value="' + reverse("listings:create") + '"',
+        )

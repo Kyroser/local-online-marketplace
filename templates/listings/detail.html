@@ -1,4 +1,3 @@
-
 {% extends "base.html" %}
 {% load static ui %}
 
@@ -15,48 +14,199 @@
 {% endblock %}
 
 {% block content %}
-<section class="container page-section">
+<section class="container page-section detail-page">
   <nav class="breadcrumbs" aria-label="مسیر صفحه">
     <a href="{% url 'core:home' %}">خانه</a>
-    <span>›</span>
+    {% ui_icon "chevron-left" "icon" %}
     <a href="{% url 'listings:list' %}">آگهی‌ها</a>
-    <span>›</span>
-    <span>{{ listing.category.name }}</span>
+    {% ui_icon "chevron-left" "icon" %}
+    <a href="{% url 'listings:list' %}?category={{ listing.category.slug|urlencode }}">{{ listing.category.name }}</a>
   </nav>
 
   {% if listing.status != "published" %}
-    <div class="form-note">
-      این آگهی هنوز عمومی نشده است. وضعیت:
+    <div class="form-note detail-status-note">
+      {% ui_icon "info" "icon icon-sm" %}
+      این آگهی هنوز عمومی نشده است. وضعیت فعلی:
       <strong>{{ listing.get_status_display }}</strong>
     </div>
   {% endif %}
 
   <div class="detail-layout">
     <article class="detail-main">
-      <div class="detail-gallery">
-        {% for image in listing.images.all %}
-          <img
-            src="{{ image.image.url }}"
-            alt="{{ image.alt_text|default:listing.title }}"
-            loading="{% if forloop.first %}eager{% else %}lazy{% endif %}"
-          >
-        {% empty %}
-          <div class="detail-placeholder">تصویری برای این آگهی ثبت نشده است.</div>
-        {% endfor %}
-      </div>
+      {% with images=listing.images.all %}
+        <div class="detail-gallery" data-gallery>
+          {% if images %}
+            {% with main=images|first %}
+              <div class="gallery-main">
+                <img
+                  id="gallery-main-image"
+                  src="{{ main.image.url }}"
+                  alt="{{ main.alt_text|default:listing.title }}"
+                  width="960"
+                  height="720"
+                  loading="eager"
+                  decoding="async"
+                >
+                <button
+                  class="gallery-expand"
+                  type="button"
+                  data-gallery-open
+                  aria-label="نمایش بزرگ تصاویر آگهی"
+                >
+                  {% ui_icon "search" "icon icon-sm" %}
+                  بزرگ‌نمایی
+                </button>
+              </div>
+            {% if images|length > 1 %}
+              <div class="gallery-thumbs" role="list" aria-label="تصاویر آگهی">
+                {% for image in images %}
+                  <button
+                    class="gallery-thumb{% if forloop.first %} is-active{% endif %}"
+                    type="button"
+                    data-gallery-thumb
+                    data-src="{{ image.image.url }}"
+                    data-alt="{{ image.alt_text|default:listing.title }}"
+                    aria-label="نمایش تصویر {{ forloop.counter|fa_digits }}"
+                    aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}"
+                  >
+                    <img
+                      src="{{ image.image.url }}"
+                      alt=""
+                      width="160"
+                      height="120"
+                      loading="lazy"
+                      decoding="async"
+                    >
+                  </button>
+                {% endfor %}
+              </div>
+            {% endif %}
+
+            <dialog class="gallery-dialog" id="gallery-dialog" aria-label="نمایش بزرگ تصویر آگهی">
+              <div class="gallery-dialog-inner">
+                <button class="gallery-dialog-close" type="button" data-gallery-close aria-label="بستن">
+                  {% ui_icon "close" "icon" %}
+                </button>
+                <button class="gallery-dialog-nav gallery-dialog-prev" type="button" data-gallery-prev aria-label="تصویر قبلی">
+                  {% ui_icon "chevron-right" "icon icon-lg" %}
+                </button>
+                <img id="gallery-dialog-image" src="{{ main.image.url }}" alt="{{ main.alt_text|default:listing.title }}">
+                <button class="gallery-dialog-nav gallery-dialog-next" type="button" data-gallery-next aria-label="تصویر بعدی">
+                  {% ui_icon "chevron-left" "icon icon-lg" %}
+                </button>
+                <span class="gallery-dialog-counter" data-gallery-counter aria-live="polite"></span>
+              </div>
+            </dialog>
+            {% endwith %}
+          {% else %}
+            <div class="detail-placeholder">
+              <span class="empty-symbol">{% ui_icon "image" "icon" %}</span>
+              <p>تصویری برای این آگهی ثبت نشده است.</p>
+            </div>
+          {% endif %}
+        </div>
+      {% endwith %}
 
       <div class="detail-content">
-        <span class="listing-category">{{ listing.category.name }}</span>
-        <h1>{{ listing.title }}</h1>
-        <p class="listing-location">{{ listing.location_label }}</p>
-        <p class="detail-date">تاریخ ثبت: {{ listing.created_at|date:"Y/m/d" }}</p>
+        <div class="detail-eyebrow-row">
+          <a class="listing-category" href="{% url 'listings:list' %}?category={{ listing.category.slug|urlencode }}">
+            {{ listing.category.name }}
+          </a>
+          <span class="detail-date">
+            {% ui_icon "clock" "icon icon-xs" %}
+            ثبت {{ listing.created_at|date:"j F Y" }}
+          </span>
+        </div>
 
-        <div class="detail-price">{{ listing.display_price }}</div>
+        <h1>{{ listing.title }}</h1>
+
+        <p class="detail-location">
+          {% ui_icon "map-pin" "icon icon-sm" %}
+          {{ listing.location_label }}
+        </p>
+
+        <div class="detail-price-panel">
+          <span>قیمت</span>
+          <strong>{{ listing.display_price|fa_price }}</strong>
+        </div>
+
+        <div class="detail-actions">
+          {% if user.is_authenticated %}
+            <form method="post" action="{% url 'listings:toggle_favorite' listing.pk %}">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button
+                class="button{% if is_favorited %} button-primary{% else %} button-outline{% endif %}"
+                type="submit"
+                aria-pressed="{% if is_favorited %}true{% else %}false{% endif %}"
+              >
+                {% if is_favorited %}
+                  {% ui_icon "heart-filled" "icon icon-sm" %}
+                  حذف از علاقه‌مندی‌ها
+                {% else %}
+                  {% ui_icon "heart" "icon icon-sm" %}
+                  افزودن به علاقه‌مندی‌ها
+                {% endif %}
+              </button>
+            </form>
+          {% else %}
+            <a class="button button-outline" href="{% url 'accounts:login' %}?next={{ request.get_full_path|urlencode }}">
+              {% ui_icon "heart" "icon icon-sm" %}
+              برای ذخیره آگهی وارد شوید
+            </a>
+          {% endif %}
+
+          <button
+            class="button button-outline"
+            type="button"
+            data-share-url="{{ request.build_absolute_uri }}"
+            data-share-title="{{ listing.title }}"
+          >
+            {% ui_icon "share" "icon icon-sm" %}
+            اشتراک‌گذاری
+          </button>
+
+          {% if user.is_authenticated and user.pk != listing.owner_id %}
+            {% if listing.status == "published" %}
+              <a class="button button-ghost" href="{% url 'listings:report' listing.pk %}">
+                {% ui_icon "flag" "icon icon-sm" %}
+                گزارش آگهی
+              </a>
+            {% endif %}
+          {% endif %}
+        </div>
+        <p class="share-feedback" data-share-feedback role="status" aria-live="polite"></p>
 
         <div class="detail-description">
           <h2>توضیحات آگهی</h2>
           <p>{{ listing.description|linebreaksbr }}</p>
         </div>
+
+        {% if user.is_authenticated and user.pk == listing.owner_id %}
+          <div class="owner-actions">
+            <div>
+              <strong>مدیریت آگهی</strong>
+              <p>می‌توانی اطلاعات را ویرایش کنی یا آگهی را حذف کنی.</p>
+            </div>
+            <div class="owner-actions-buttons">
+              <a class="button button-primary" href="{% url 'listings:edit' listing.pk %}">
+                {% ui_icon "edit" "icon icon-sm" %}
+                ویرایش آگهی
+              </a>
+              <form
+                method="post"
+                action="{% url 'listings:delete' listing.pk %}"
+                onsubmit="return confirm('از حذف این آگهی مطمئن هستی؟');"
+              >
+                {% csrf_token %}
+                <button class="button button-danger" type="submit">
+                  {% ui_icon "trash" "icon icon-sm" %}
+                  حذف آگهی
+                </button>
+              </form>
+            </div>
+          </div>
+        {% endif %}
 
         {% if listing.has_location %}
           <div class="map-section">
@@ -71,61 +221,48 @@
             ></div>
           </div>
         {% endif %}
-
-        
-        {% if user.is_authenticated %}
-            <form method="post"
-                  action="{% url 'listings:toggle_favorite' listing.pk %}">
-                {% csrf_token %}
-                <input type="hidden" name="next" value="{{ request.get_full_path }}">
-                <button type="submit" class="button button-outline">
-                    {% if is_favorited %}
-                        حذف از علاقه‌مندی‌ها
-                    {% else %}
-                        افزودن به علاقه‌مندی‌ها
-                    {% endif %}
-                </button>
-            </form>
-        {% else %}
-            <a href="{% url 'accounts:login' %}" class="button button-outline">
-                برای ذخیره آگهی وارد شوید
-            </a>
-        {% endif %}
-        
-        {% if user.is_authenticated and user.pk != listing.owner_id %}
-          {% if listing.status == "published" %}
-            <div class="report-action">
-              <a
-                href="{% url 'listings:report' listing.pk %}"
-                class="button button-outline"
-              >
-                {% ui_icon "flag" "icon icon-sm" %}
-                گزارش تخلف آگهی
-              </a>
-            </div>
-          {% endif %}
-        {% endif %}
-
-        {% if user.is_authenticated and user.pk == listing.owner_id %}
-          <div class="form-actions">
-            <a class="button button-primary" href="{% url 'listings:edit' listing.pk %}">ویرایش آگهی</a>
-            <form method="post" action="{% url 'listings:delete' listing.pk %}" onsubmit="return confirm('از حذف این آگهی مطمئن هستی؟');">
-              {% csrf_token %}
-              <button class="button button-danger" type="submit">حذف آگهی</button>
-            </form>
-          </div>
-        {% endif %}
       </div>
     </article>
 
     <aside class="seller-card">
-      <span class="eyebrow">اطلاعات آگهی‌دهنده</span>
-      <h2>{{ listing.owner.display_name|default:"کاربر محله‌یار" }}</h2>
-      <p>عضو محله‌یار</p>
-      <div class="seller-divider"></div>
-      <span class="muted">موقعیت</span>
-      <strong>{{ listing.location_label }}</strong>
-      <p class="seller-note">برای اطلاعات بیشتر درباره این آگهی، قابلیت‌های ارتباط با آگهی‌دهنده در مرحله بعد اضافه می‌شود.</p>
+      <div class="seller-head">
+        <span class="avatar avatar-lg" aria-hidden="true">
+          {{ listing.owner.display_name|default:"م"|first }}
+        </span>
+        <div>
+          <span class="eyebrow">آگهی‌دهنده</span>
+          <h2>{{ listing.owner.display_name|default:"کاربر محله‌یار" }}</h2>
+          <p>عضو از {{ listing.owner.date_joined|date:"j F Y" }}</p>
+        </div>
+      </div>
+
+      <div class="seller-stats">
+        <div>
+          <strong>{{ seller_published_count|fa_digits }}</strong>
+          <span>آگهی منتشرشده</span>
+        </div>
+        <div>
+          <strong>{{ listing.category.name }}</strong>
+          <span>دسته‌بندی</span>
+        </div>
+      </div>
+
+      <div class="seller-location">
+        <span class="muted">موقعیت آگهی</span>
+        <strong>
+          {% ui_icon "map-pin" "icon icon-sm" %}
+          {{ listing.location_label }}
+        </strong>
+      </div>
+
+      <div class="seller-safety">
+        <h3>{% ui_icon "shield-check" "icon icon-sm" %} نکات ایمنی</h3>
+        <ul>
+          <li>پیش از پرداخت، کالا یا خدمت را از نزدیک بررسی کن.</li>
+          <li>اطلاعات شخصی و پرداخت را با احتیاط انجام بده.</li>
+          <li>اگر آگهی مشکوک بود، آن را گزارش کن.</li>
+        </ul>
+      </div>
     </aside>
   </div>
 
@@ -135,7 +272,12 @@
         <div>
           <span class="eyebrow">شاید بپسندی</span>
           <h2>آگهی‌های مشابه</h2>
+          <p class="section-subtitle">آگهی‌های نزدیک در همین دسته‌بندی.</p>
         </div>
+        <a class="section-link" href="{% url 'listings:list' %}?category={{ listing.category.slug|urlencode }}">
+          مشاهده همه
+          {% ui_icon "arrow-left" "icon icon-sm" %}
+        </a>
       </div>
       <div class="listing-grid">
         {% for item in similar_listings %}
@@ -150,27 +292,9 @@
 {% block extra_scripts %}
   {% if listing.has_location %}
     <script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
-    <script src="{% static 'js/listing-map.js' %}?v=2"></script>
-    <script>
-      (function () {
-        var el = document.getElementById("listing-detail-map");
-        if (!el) return;
-        if (!window.L || !window.MahaleYarMap) return;
-
-        var lat = parseFloat(el.dataset.lat);
-        var lng = parseFloat(el.dataset.lng);
-        if (!isFinite(lat) || !isFinite(lng)) return;
-
-        var map = MahaleYarMap.create(el, [lat, lng], 15);
-        var marker = L.marker([lat, lng]).addTo(map);
-
-        marker.bindPopup(
-          MahaleYarMap.popup(
-            el.dataset.title,
-            el.dataset.location
-          )
-        );
-      })();
-    </script>
+    <script src="{% static 'js/listing-map.js' %}?v=3"></script>
+  {% endif %}
+  {% if has_images %}
+    <script src="{% static 'js/listing-gallery.js' %}?v=1"></script>
   {% endif %}
 {% endblock %}

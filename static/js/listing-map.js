@@ -98,9 +98,101 @@
     return content;
   }
 
+  function initDetailMap() {
+    var element = document.getElementById("listing-detail-map");
+    if (!element || element.dataset.mapReady === "true") return;
+
+    var lat = parseFloat(element.dataset.lat);
+    var lng = parseFloat(element.dataset.lng);
+    if (!isFinite(lat) || !isFinite(lng)) return;
+
+    element.dataset.mapReady = "true";
+    var map = createMap(element, [lat, lng], 15);
+    L.marker([lat, lng])
+      .addTo(map)
+      .bindPopup(
+        makePopup(element.dataset.title, element.dataset.location)
+      );
+  }
+
+  function initPicker() {
+    var mapElement = document.getElementById("listing-location-map");
+    if (!mapElement || mapElement.dataset.mapReady === "true") return;
+
+    var latInput = document.getElementById("id_latitude");
+    var lngInput = document.getElementById("id_longitude");
+    var statusElement = document.getElementById("location-status");
+    var clearButton = document.getElementById("clear-location");
+
+    if (!latInput || !lngInput) return;
+
+    mapElement.dataset.mapReady = "true";
+
+    var defaultCenter = [35.6892, 51.389];
+    var lat = parseFloat(latInput.value);
+    var lng = parseFloat(lngInput.value);
+    var hasInitial = isFinite(lat) && isFinite(lng);
+
+    var map = createMap(
+      mapElement,
+      hasInitial ? [lat, lng] : defaultCenter,
+      hasInitial ? 15 : 11
+    );
+    var marker = null;
+
+    function setStatus(text) {
+      if (statusElement) statusElement.textContent = text;
+    }
+
+    function updateInputs(position) {
+      latInput.value = position.lat.toFixed(6);
+      lngInput.value = position.lng.toFixed(6);
+    }
+
+    function placeMarker(position) {
+      if (marker) {
+        marker.setLatLng(position);
+        return;
+      }
+
+      marker = L.marker(position, { draggable: true }).addTo(map);
+      marker.on("dragend", function () {
+        var current = marker.getLatLng();
+        updateInputs(current);
+        setStatus("موقعیت انتخاب شد.");
+      });
+    }
+
+    if (hasInitial) {
+      placeMarker([lat, lng]);
+      setStatus("موقعیت فعلی آگهی روی نقشه نمایش داده شده است.");
+    }
+
+    map.on("click", function (event) {
+      placeMarker(event.latlng);
+      updateInputs(event.latlng);
+      setStatus("موقعیت انتخاب شد.");
+    });
+
+    if (clearButton) {
+      clearButton.addEventListener("click", function () {
+        if (marker) {
+          map.removeLayer(marker);
+          marker = null;
+        }
+        latInput.value = "";
+        lngInput.value = "";
+        setStatus("موقعیتی انتخاب نشده است.");
+      });
+    }
+  }
+
   window.MahaleYarMap = {
     create: createMap,
     popup: makePopup,
     providers: TILE_PROVIDERS
   };
+
+  initDetailMap();
+  initPicker();
 })();

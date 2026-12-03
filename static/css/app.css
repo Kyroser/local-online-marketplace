@@ -653,6 +653,17 @@
     line-height: 1.7;
   }
 
+  .form-field.has-error label {
+    color: var(--danger-600);
+  }
+
+  .form-field.has-error input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  .form-field.has-error select,
+  .form-field.has-error textarea {
+    background: #fffafa;
+    border-color: var(--danger-border);
+  }
+
   .field-error,
   .form-error {
     color: var(--danger-600);

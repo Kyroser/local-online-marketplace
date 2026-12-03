@@ -13,7 +13,7 @@ from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
 
-from .models import Category, Favorite, Listing, ListingReport
+from .models import Category, Favorite, Listing, ListingImage, ListingReport
 
 User = get_user_model()
 
@@ -907,3 +907,204 @@ class SharedListingCardTests(ListingTestDataMixin, TestCase):
         self.assertContains(response, "badge-new")
         self.assertContains(response, "تازه")
         self.assertContains(response, "همین حالا")
+
+
+class DetailPageRedesignTests(ListingTestDataMixin, TestCase):
+    def setUp(self):
+        self.media_dir = tempfile.mkdtemp()
+        self.override = override_settings(MEDIA_ROOT=self.media_dir)
+        self.override.enable()
+        self.addCleanup(self.override.disable)
+        self.addCleanup(shutil.rmtree, self.media_dir, True)
+
+    def test_gallery_and_seller_information_render(self):
+        ListingImage.objects.create(
+            listing=self.published,
+            image=make_image("one.png"),
+            alt_text="نمای اتاق",
+        )
+        ListingImage.objects.create(
+            listing=self.published,
+            image=make_image("two.png"),
+            alt_text="نمای آشپزخانه",
+        )
+
+        response = self.client.get(
+            reverse(
+                "listings:detail",
+                args=[self.published.pk, self.published.slug],
+            )
+        )
+
+        self.assertContains(response, "gallery-main-image")
+        self.assertContains(response, "gallery-thumb")
+        self.assertContains(response, "gallery-dialog")
+        self.assertContains(response, "listing-gallery.js")
+        self.assertContains(response, "عضو از")
+        self.assertContains(response, "آگهی منتشرشده")
+        self.assertContains(response, "نکات ایمنی")
+        self.assertEqual(response.context["seller_published_count"], 2)
+        self.assertTrue(response.context["has_images"])
+
+    def test_detail_without_images_shows_placeholder(self):
+        response = self.client.get(
+            reverse(
+                "listings:detail",
+                args=[self.published.pk, self.published.slug],
+            )
+        )
+
+        self.assertContains(response, "detail-placeholder")
+        self.assertContains(response, "تصویری برای این آگهی ثبت نشده است")
+        self.assertFalse(response.context["has_images"])
+
+    def test_detail_contains_real_share_and_report_actions(self):
+        self.client.force_login(self.other)
+
+        response = self.client.get(
+            reverse(
+                "listings:detail",
+                args=[self.published.pk, self.published.slug],
+            )
+        )
+
+        self.assertContains(response, "data-share-url")
+        self.assertContains(response, "data-share-feedback")
+        self.assertContains(
+            response,
+            reverse("listings:report", args=[self.published.pk]),
+        )
+        self.assertContains(response, "افزودن به علاقه‌مندی‌ها")
+
+
+class ListingFormPageTests(ListingTestDataMixin, TestCase):
+    def test_create_page_has_grouped_sections_and_media_preview(self):
+        self.client.force_login(self.owner)
+
+        response = self.client.get(reverse("listings:create"))
+
+        self.assertContains(response, "اطلاعات اصلی")
+        self.assertContains(response, "قیمت")
+        self.assertContains(response, "موقعیت")
+        self.assertContains(response, "تصاویر")
+        self.assertContains(response, "data-image-input")
+        self.assertContains(response, "data-image-preview")
+        self.assertContains(response, "form-media.js")
+        self.assertContains(response, "listing-location-map")
+        self.assertContains(response, "listing-map.js")
+
+    def test_invalid_form_has_error_summary(self):
+        self.client.force_login(self.owner)
+
+        response = self.client.post(
+            reverse("listings:create"),
+            {
+                "category": self.real_estate.pk,
+                "title": "کم",
+                "description": "کوتاه",
+                "price": "",
+                "city": "ت",
+                "neighborhood": "",
+                "latitude": "",
+                "longitude": "",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "چند مورد نیاز به اصلاح دارد")
+        self.assertContains(response, "form-error-summary")
+
+
+class DashboardPageTests(ListingTestDataMixin, TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.rejected = Listing.objects.create(
+            owner=cls.owner,
+            category=cls.real_estate,
+            title="آگهی ردشده",
+            description="این آگهی برای بررسی وضعیت ردشده ساخته شده است.",
+            price=2_000_000,
+            city="تهران",
+            neighborhood="ونک",
+            status=Listing.Status.REJECTED,
+            rejection_reason="اطلاعات ناقص",
+        )
+        cls.draft = Listing.objects.create(
+            owner=cls.owner,
+            category=cls.real_estate,
+            title="پیش‌نویس آگهی",
+            description="این آگهی پیش‌نویس است و هنوز ثبت نشده است.",
+            price=2_500_000,
+            city="تهران",
+            neighborhood="ونک",
+            status=Listing.Status.DRAFT,
+        )
+
+    def test_dashboard_stats_and_status_tabs(self):
+        Favorite.objects.create(user=self.owner, listing=self.published)
+        self.client.force_login(self.owner)
+
+        response = self.client.get(reverse("listings:my_listings"))
+
+        self.assertEqual(response.context["counts"]["total"], 5)
+        self.assertEqual(response.context["counts"]["published"], 2)
+        self.assertEqual(response.context["counts"]["pending"], 1)
+        self.assertEqual(response.context["counts"]["rejected"], 1)
+        self.assertEqual(response.context["counts"]["draft"], 1)
+        self.assertEqual(response.context["favorites_count"], 1)
+        self.assertContains(response, "کل آگهی‌ها")
+        self.assertContains(response, "در انتظار تأیید")
+        self.assertContains(response, "علاقه‌مندی‌ها")
+
+    def test_dashboard_status_filter_limits_listings(self):
+        self.client.force_login(self.owner)
+
+        response = self.client.get(
+            reverse("listings:my_listings") + "?status=rejected"
+        )
+
+        self.assertEqual(response.context["status_filter"], "rejected")
+        self.assertEqual(
+            [item.pk for item in response.context["page_obj"].object_list],
+            [self.rejected.pk],
+        )
+        self.assertContains(response, "آگهی ردشده")
+
+    def test_dashboard_invalid_status_falls_back_to_all(self):
+        self.client.force_login(self.owner)
+
+        response = self.client.get(
+            reverse("listings:my_listings") + "?status=unknown"
+        )
+
+        self.assertEqual(response.context["status_filter"], "")
+        self.assertEqual(response.context["page_obj"].paginator.count, 5)
+
+    def test_profile_shows_real_listing_and_favorite_stats(self):
+        Favorite.objects.create(user=self.owner, listing=self.published)
+        self.client.force_login(self.owner)
+
+        response = self.client.get(reverse("accounts:profile"))
+
+        self.assertEqual(response.context["listing_counts"]["published"], 2)
+        self.assertEqual(response.context["listing_counts"]["pending"], 1)
+        self.assertEqual(response.context["favorites_count"], 1)
+        self.assertContains(response, "اطلاعات حساب")
+        self.assertContains(response, "علاقه‌مندی‌ها")
+
+
+class ReportPageDesignTests(ListingTestDataMixin, TestCase):
+    def test_report_page_renders_new_layout(self):
+        self.client.force_login(self.other)
+
+        response = self.client.get(
+            reverse("listings:report", args=[self.published.pk])
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "report-card")
+        self.assertContains(response, "report-layout")
+        self.assertContains(response, self.published.title)
+        self.assertContains(response, "دلیل گزارش")
+        self.assertContains(response, "csrfmiddlewaretoken")

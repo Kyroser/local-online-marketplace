@@ -4,7 +4,8 @@ from pathlib import Path
 
 from django.contrib.auth import get_user_model
 from django.contrib.staticfiles import finders
-from django.test import TestCase
+from django.template.loader import render_to_string
+from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -201,6 +202,15 @@ class DesignSystemAssetTests(TestCase):
         self.assertContains(response, 'lang="fa"')
         self.assertContains(response, 'dir="rtl"')
 
+    def test_interaction_assets_exist(self):
+        for asset in (
+            "js/listing-gallery.js",
+            "js/form-media.js",
+            "js/listing-map.js",
+        ):
+            with self.subTest(asset=asset):
+                self.assertIsNotNone(finders.find(asset))
+
     def test_authenticated_header_exposes_account_menu(self):
         user = User.objects.create_user(
             login_id="+989127777777",
@@ -263,3 +273,24 @@ class TemplateFilterTests(TestCase):
 
         self.assertTrue(is_new_listing(recent))
         self.assertFalse(is_new_listing(old))
+
+
+class ErrorPageTests(TestCase):
+    @override_settings(DEBUG=False)
+    def test_custom_404_page_renders(self):
+        response = self.client.get("/this-page-does-not-exist/")
+
+        self.assertEqual(response.status_code, 404)
+        self.assertContains(
+            response,
+            "این صفحه در محله پیدا نشد",
+            status_code=404,
+        )
+        self.assertContains(response, "صفحه اصلی", status_code=404)
+
+    def test_custom_500_template_renders(self):
+        request = RequestFactory().get("/")
+        html = render_to_string("500.html", request=request)
+
+        self.assertIn("مشکلی پیش آمد", html)
+        self.assertIn("بازگشت به خانه", html)

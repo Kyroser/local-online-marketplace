@@ -2,70 +2,96 @@
 {% load ui %}
 
 {% block title %}گزارش تخلف آگهی | محله‌یار{% endblock %}
+{% block meta_description %}گزارش تخلف یا مشکل در آگهی‌های محله‌یار.{% endblock %}
 
 {% block content %}
-<div class="container report-page" dir="rtl">
+<section class="container report-page">
+  <div class="report-layout">
     <div class="report-card">
-        <div class="report-header">
-            <span class="report-icon">{% ui_icon "flag" "icon" %}</span>
-            <h1>گزارش تخلف آگهی</h1>
-            <p>اگر این آگهی مشکل دارد، از طریق فرم زیر به ما اطلاع بده.</p>
-        </div>
+      <div class="report-header">
+        <span class="report-icon">{% ui_icon "flag" "icon" %}</span>
+        <span class="eyebrow">بررسی آگهی</span>
+        <h1>گزارش تخلف آگهی</h1>
+        <p>اگر این آگهی مشکلی دارد، از طریق فرم زیر به ما اطلاع بده.</p>
+      </div>
 
-        <div class="report-listing">
-            <span class="report-listing-label">آگهی مورد گزارش</span>
-            <strong>{{ listing.title }}</strong>
-            <span class="report-listing-location">
-                {{ listing.location_label }}
+      <div class="report-listing">
+        {% with cover=listing.images.all|first %}
+          {% if cover %}
+            <img
+              src="{{ cover.image.url }}"
+              alt="{{ cover.alt_text|default:listing.title }}"
+              width="96"
+              height="72"
+              loading="lazy"
+              decoding="async"
+            >
+          {% else %}
+            <span class="report-listing-placeholder" aria-hidden="true">
+              {% ui_icon "image" "icon" %}
             </span>
+          {% endif %}
+        {% endwith %}
+        <div class="report-listing-copy">
+          <span class="report-listing-label">آگهی مورد گزارش</span>
+          <strong>{{ listing.title }}</strong>
+          <span class="report-listing-location">
+            {% ui_icon "map-pin" "icon icon-xs" %}
+            {{ listing.location_label }}
+          </span>
         </div>
+        <a
+          class="button button-ghost button-sm"
+          href="{% url 'listings:detail' listing.pk listing.slug %}"
+        >
+          مشاهده آگهی
+        </a>
+      </div>
 
-        <form method="post" class="report-form">
-            {% csrf_token %}
+      <form method="post" class="form-stack report-form" data-submit-once>
+        {% csrf_token %}
 
-            {% if form.non_field_errors %}
-                <div class="report-errors">
-                    {{ form.non_field_errors }}
-                </div>
-            {% endif %}
+        {% if form.non_field_errors %}
+          <div class="form-error" role="alert">{{ form.non_field_errors }}</div>
+        {% endif %}
 
-            <div class="form-field">
-                <label for="{{ form.reason.id_for_label }}">
-                    دلیل گزارش <span aria-hidden="true">*</span>
-                </label>
-                {{ form.reason }}
+        {% include "partials/form_field.html" with field=form.reason help_text="نزدیک‌ترین دلیل را انتخاب کن." %}
+        {% include "partials/form_field.html" with field=form.description help_text="هر جزئیات بیشتری که به بررسی کمک می‌کند بنویس." %}
 
-                {% for error in form.reason.errors %}
-                    <p class="field-error">{{ error }}</p>
-                {% endfor %}
-            </div>
-
-            <div class="form-field">
-                <label for="{{ form.description.id_for_label }}">
-                    توضیحات تکمیلی
-                </label>
-                {{ form.description }}
-
-                {% for error in form.description.errors %}
-                    <p class="field-error">{{ error }}</p>
-                {% endfor %}
-
-                <small>اطلاعات دقیق‌تر به بررسی بهتر گزارش کمک می‌کند.</small>
-            </div>
-
-            <div class="report-actions">
-                <button type="submit" class="button button-primary">
-                    ثبت گزارش
-                </button>
-
-                <a
-                    href="{% url 'listings:detail' listing.pk listing.slug %}"
-                    class="button button-outline"
-                >
-                    انصراف
-                </a>
-            </div>
-        </form>
+        <div class="report-actions">
+          <button type="submit" class="button button-primary">
+            ثبت گزارش
+          </button>
+          <a
+            href="{% url 'listings:detail' listing.pk listing.slug %}"
+            class="button button-outline"
+          >
+            انصراف
+          </a>
+        </div>
+      </form>
     </div>
-</div>
+
+    <aside class="report-aside">
+      <div class="form-aside-card">
+        <span class="eyebrow">چه چیزی گزارش کنیم؟</span>
+        <h2>گزارش‌های قابل بررسی</h2>
+        <ul class="check-list">
+          <li>{% ui_icon "check" "icon icon-sm" %} اطلاعات نادرست یا گمراه‌کننده</li>
+          <li>{% ui_icon "check" "icon icon-sm" %} تصویر یا محتوای نامناسب</li>
+          <li>{% ui_icon "check" "icon icon-sm" %} قیمت یا شرایط خلاف واقع</li>
+          <li>{% ui_icon "check" "icon icon-sm" %} آگهی تکراری یا اسپم</li>
+        </ul>
+      </div>
+
+      <div class="form-aside-note">
+        {% ui_icon "shield-check" "icon" %}
+        <p>
+          گزارش تو محرمانه بررسی می‌شود و آگهی‌دهنده از هویت گزارش‌دهنده
+          باخبر نمی‌شود.
+        </p>
+      </div>
+    </aside>
+  </div>
+</section>
 {% endblock %}
