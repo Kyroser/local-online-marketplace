@@ -45,10 +45,19 @@ Thumbs.db
 *.swp
 *~
 
-# Kilo local state (worktrees contain a full checkout and .env)
-.kilo/worktrees/
-.kilo/agent-manager.json
-.kilo/sessions/
+# Development tool state and local caches
+.kilo/
+.claude/
+.cursor/
+.ruff_cache/
+.mypy_cache/
+
+# Presentation assets and university screenshots (not part of the product)
+docs/presentation/
+docs/screenshots/
+static/presentation-shots/
+*.pptx
+*.key
 
 # Node (if front-end tooling is added)
 node_modules/
