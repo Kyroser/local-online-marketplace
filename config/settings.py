@@ -43,6 +43,15 @@ ALLOWED_HOSTS = [
     if host.strip()
 ]
 
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in os.environ.get(
+        "CSRF_TRUSTED_ORIGINS",
+        "",
+    ).split(",")
+    if origin.strip()
+]
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -142,11 +151,15 @@ STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 
 MEDIA_URL = "/media/"
-MEDIA_ROOT = (
-    Path(os.environ["MEDIA_ROOT"])
-    if os.environ.get("MEDIA_ROOT")
-    else BASE_DIR / "media"
-)
+media_root_value = os.environ.get("MEDIA_ROOT", "").strip()
+if media_root_value:
+    MEDIA_ROOT = Path(media_root_value)
+    if not MEDIA_ROOT.is_absolute():
+        raise ValueError("MEDIA_ROOT باید یک مسیر مطلق باشد.")
+else:
+    MEDIA_ROOT = BASE_DIR / "media"
+
+MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -170,7 +183,13 @@ if not DEBUG:
     if not os.environ.get("DJANGO_ALLOWED_HOSTS"):
         raise ValueError("در محیط تولید DJANGO_ALLOWED_HOSTS الزامی است.")
 
-    SECURE_SSL_REDIRECT = True
+    # PythonAnywhere's "Force HTTPS" switch handles the redirect at the
+    # proxy layer. Keep this configurable so the app does not redirect-loop
+    # behind proxies that do not forward X-Forwarded-Proto.
+    SECURE_SSL_REDIRECT = (
+        os.environ.get("DJANGO_SECURE_SSL_REDIRECT", "True").lower()
+        == "true"
+    )
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
     SECURE_HSTS_SECONDS = 60 * 60 * 24 * 30

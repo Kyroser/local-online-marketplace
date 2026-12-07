@@ -294,3 +294,14 @@ class ErrorPageTests(TestCase):
 
         self.assertIn("مشکلی پیش آمد", html)
         self.assertIn("بازگشت به خانه", html)
+
+
+class HealthCheckTests(TestCase):
+    def test_health_endpoint_reports_database_ok(self):
+        response = self.client.get(reverse("core:health"))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(
+            response.json(),
+            {"status": "ok", "database": "ok"},
+        )
